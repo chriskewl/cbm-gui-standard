@@ -1,0 +1,598 @@
+# Chris Kewl CBM Text-Based GUI Standard
+
+**Version 1.0**, December 28, 2026, by [Chris Kewl](https://chriskewl.com)
+
+## Purpose and scope
+
+Every Chris Kewl text-screen program should look, read and behave the same, so a user who knows one knows them all. GUI Demo is the reference: a real C64 program that shows every part of this standard. The rules grew out of SIDAmp, which moves to them like every other program.
+
+- **Covers:** Chris Kewl programs for Commodore (CBM) 8-bit machines: the C64 family (C64, C64C, SX-64, C64 Ultimate, Ultimate 64), the C128, and others (VIC-20, PET, Plus/4) if a program targets them. Today that’s SIDAmp, StrikeTerm Ultimate, C64U 2600 and UltiPix.
+- **The screen is 40 x 25.** Every program in this standard is built for the 40-column, 25-row text screen. 80-column (C128, PET) and 22-column (VIC-20) screens aren’t covered yet, but could be adapted to it: the same bands, layouts, colors and keys, with the columns stretched or squeezed.
+- **Doesn’t cover:** Android and Windows apps (SIDAmp for Android and Desktop), websites, or Twitch overlays. Their look can borrow from this, but they follow their own platform’s rules.
+- **How to use it:** a new program starts from these rules. An existing one moves toward them at its next release, not all at once.
+- **Words in this doc:** *must* is required; *should* is the default unless there’s a reason; *may* is optional.
+
+## Screen layout
+
+Every main screen uses the same five bands, so the eye always knows where to look. The body’s layout follows what the screen shows: each kind of content has one layout, used the same way in every program.
+
+```text
+ 64 MHz        SIDAmp v1.0 R1    REU 16MB      <- row 0   top line
+ ----------- Playlist: /Folder ----------      <- row 1   title bar
+  UP         After All    Against All   #      <- rows 2-21  body (20 rows)
+ Big Love     Brilliant    Broken Wings  A
+ ...
+ ----------------- Mono --------- Page 1/8     <- row 22  status bar
+ F1 Play   F3 Random F5 Config F7 Help        <- row 23  key bar
+ F2 Disk   F4 Favs   F6 About  F8 Quit        <- row 24  key bar
+```
+
+| Rows | Band | What goes there |
+| --- | --- | --- |
+| 0 | Top Line | Left: what the machine has (CPU speed). Center: the program’s name and version. Right: a second fact (REU size, drive, clock). Never changes between screens. |
+| 1 | Title bar | The screen’s name in reverse, centered, with its context after a colon (Playlist: /Folder). |
+| 2-21 | Body | The screen’s content: a list, a form, a page of text. A long list may use column 39 for a scroll bar or an A-Z index. Row 21 is the hint line. |
+| 22 | Status Bar | A line with labels set into it: the current state (Mono, Folder), a position on the right (Page 1/8, Song 3/20). Short messages appear here too. |
+| 23-24 | Key bar | The eight function keys, two rows of four: odd keys on row 23, even keys under them on row 24. Each key cap is reversed; its label follows in plain text. |
+
+- The border and background are black on every screen.
+- A screen that needs the whole display (a picture, a screensaver, a title card) may hide the bands, and must bring them back exactly as they were.
+- Full-screen text pages (Help, About) keep rows 0, 1 and 22-24 and use the body for the page.
+- The hint line is always the line right above the status bar (row 21), on screens and with dialog boxes. A hint that needs two lines uses the two lines above it (rows 20 and 21). The screen’s own content stops above the hint. What goes on the line is up to each program: a hint, the highlighted item’s details, a status. The look is always the same. Hints are light gray, starting in column 1. Details and status have the main text in white from column 1 (the item’s full name, cut with … if it’s too long), and at most one fact in light gray, right-aligned to end in column 38, exactly where the status bar’s line ends: a song’s time (2:04), a file’s size. If the fact isn’t known, that spot stays empty. In a list, one blank row separates the names from this line, and the scroll bar stops at the last row of names, on the screen or in the border, so it is exactly as tall as the list. An A-Z index on the screen stops there too; letters in the border may use the whole height.
+
+### Body layouts by content
+
+Pick the layout from what’s on the screen, not from the program. SIDAmp’s screen is the model for each.
+
+| Content | Layout | Model in SIDAmp | How it works |
+| --- | --- | --- | --- |
+| Items to pick from (files, songs, folders, entries) | **Pick list** | Playlist | Names in 3 columns of 12 characters, or 2 columns (18 and 19) when names run long; the program picks, or offers it as a Config setting (List Columns). Names are colored by kind (item, place to go into, the way back). A reversed cursor bar marks the selection. Optional index down column 39 (A-Z). Pages with + / -, find by typing, the position on the status bar (Page 1/8). |
+| Settings to change | **Options** | Config | Settings in groups: each group’s heading in white, its settings indented under it, values in one column. The selected setting’s name turns white and its value gets the cyan bar (see Settings rows). One hint line under the list explains it; the status bar names its group (Terminal Defaults). A long list scrolls, with a scroll bar in column 39. Model: StrikeTerm Ultimate’s Config. |
+| Text to read (help, about, credits, info) | **Pages** | Help, About | A heading, then lines of text or key-and-meaning pairs. + and - or cursor left and right turn the page; the page number is on the status bar (Page 1/4). |
+| Something happening now (playing, loading, connected) | **Live view** | Now Playing | The thing itself up top (title, author, details), then its progress (time, a bar), then what’s before and after it. Updates in place without redrawing the screen. |
+| A question or a problem | **Message box** | The quit and error boxes | A dialog box in the middle of the screen; the rest of the screen dims until it closes. See Dialog boxes. |
+
+A new kind of content gets a new layout only when none of these fits, and then it joins this table.
+
+**Scroll bars.** Any body list longer than the screen shows a scroll bar. A full-width list (3 or 2 columns, like SIDAmp’s playlist) puts it in column 39, with the last column of names running right up to it; a picker puts it in column 38, leaving one empty column at the right edge to match the left. The bar’s thumb is sized to the share of the list on screen (20 of 60 lines = a third of the bar), and its position matches where that part sits in the list. Top of the list = thumb at the top; end of the list = thumb at the bottom. The bar is exactly as tall as the list: it starts at the first row of names and stops at the last, never running down beside the hint line. A bar in the border follows the same rule, with its thumb the same size and in the same place as the one on the screen. It never shows when everything fits. A dialog box list longer than its space scrolls the same way, with the bar inside the box’s right edge.
+
+**Scroll bar, A-Z index or nothing:** a long list’s edge column shows one of three things, and each program chooses (it may offer the choice as a Config setting, e.g. List Edge: Scroll Bar / A-Z Index / None): a **scroll bar** (where you are in the list), an **A-Z letter index** (SIDAmp’s playlist: the letters you can jump to), or **nothing**, a clean edge where paging with + / − and the page count in the status bar are all there is. Never two in the same column. On a machine with a turbo of 40 MHz or more there is a fourth choice, In Border: the scroll bar in the right border and the A-Z letters in the left one, the letters on this page in light blue and the rest in dark gray. Border Letters (Left / Right) can put them on the right, behind the scroll bar. Border Gap (None / Half / Full) sets the space between the names and both bars, always the same on both sides: 3, 7 or 11 pixels, half a column a step, with Half as the default. The one setting covers everything a program draws in any border: left, right, top and bottom. Where the chosen gap doesn’t fit, the bar uses the largest gap that does, because the whole bar has to stay visible. Border bars never move or replace anything on the screen itself: all 25 rows stay where they are. The one exception is bars on the first and last rows, which a full-picture screen (a terminal) shows and hides with CTRL+F1. Those cover the two rows on purpose, Border Gap doesn’t apply to them, and hiding them brings the rows back as they would be without the bars, with anything that arrived in the meantime. Both settings are gray unless List Edge is In Border. The names get the edge column too (3 columns of 12, 12 and 13, or 2 of 19). It’s only offered where it can run, it’s never the default (old TVs hide the border), and the bars dim behind a dialog box and hide for the screensaver. Whatever the choice, **typing letters searches**: the list jumps to the first match as you type, with the typed text shown in the status bar, and + / − always page.
+
+**Where the choice applies:** only on a program’s main content screens (SIDAmp’s playlist, a file browser, a BBS list). Dialog box lists, pickers and settings screens always show a scroll bar when they don’t fit; they never use the A-Z index or None, so every form and dialog box behaves the same in every program.
+
+**List padding:** a full-width list keeps one empty column on each side (column 0 and column 39), like SIDAmp’s playlist. When the list is long enough to need a scroll bar (or uses the A-Z index), that right-hand padding column is where it goes; a list that fits keeps column 39 empty.
+
+### Text entry
+
+Two controls: a **text field** for one line and a **text box** for several. Both use the same editing keys; they differ only in how you finish.
+
+**A text field’s three states:**
+
+1. **At rest:** plain light gray text, no frame: a value like any other.
+2. **Selected:** white label, the value in the cyan bar (“you’re on this”, not typing yet).
+3. **Editing (once you type or press RETURN):** the bar goes away and the field becomes an input line: the text in **white**, a **mid gray underline** across the full field width (the room there is), and a **white block cursor** where you type, with the editing keys on the key bar. White means an active, working state; cyan keeps meaning selected. Cyan is never the typing cursor.
+
+**The cursor blinks** like the C64’s own: on and off every 20 jiffies (a third of a second), the speed everyone knows from the READY prompt, and clearly faster than the pause icon’s 1-second blink. Each key press shows it solid and restarts the blink, so it never vanishes while you type.
+
+**Text longer than the field:** at rest it is cut with `…` (selected or not). While editing it scrolls instead: cursor left and right move through the text (to fix a typo in the middle, like an extra t), and a yellow **←** at the left edge / **→** at the right edge shows text hidden on that side; both show when text is hidden on both sides. The arrows take the place of a character, so the field never grows; the `…` and the arrows never show together. The cursor shows the letter it sits on reversed. When editing ends, the field shows the **start** of the text again.
+
+**Text field (one line)** — names, addresses, ports, file names, search.
+
+- No frame. At rest: plain light gray text. While editing: white text on a mid gray underline (the C64’s bottom-line character) that shows the room left.
+- Text longer than the field scrolls sideways; a yellow ← or → at the edge means more is hidden that way.
+- In Config, highlight the setting and just type to start editing (RETURN works too; + and - keep paging); the hint line gives the limit (Just type. Up to 40 characters.). In a search box, typing starts editing straight away.
+- RETURN or F1 finishes and keeps the change. ← or RUN/STOP cancels: the old text comes back.
+
+**Text box (several lines)** — messages, notes, descriptions.
+
+- Framed, with its name in the top edge and a counter in the bottom edge (133/255). At rest: dark gray frame, light gray text; editing: both brighten.
+- Words wrap by themselves. Text taller than the box scrolls; a yellow ↑ or ↓ on the right edge means more is hidden.
+- Highlight it and press RETURN to start editing. RETURN then adds a new line, so F1 finishes and keeps the change.
+- ← or RUN/STOP cancels. If anything changed, it asks first: a Confirm, Throw away your changes?, with Discard / Keep Editing, the highlight on Keep Editing. If nothing changed it just leaves.
+
+**Both**
+
+- The cursor is a blinking white block (white = being worked on). Typing is mixed case the C64 way: plain keys lowercase, SHIFT capitals.
+- Editing keys: cursor left/right move in the text, up/down move between lines in a text box, HOME jumps to the start, CLR (SHIFT+HOME) clears everything, DEL erases to the left, INST (SHIFT+DEL) opens a space.
+- Each field or box can limit what it accepts (numbers only, file-name characters, anything). A refused key types nothing and shows a Warn on the status bar (Numbers Only, Field Full), with the Warn sound if sounds are on.
+- **Task keys.** While editing, the status bar shows a yellow Alert item naming the task (Editing: Address), and the key bar shows the editing keys instead of the screen’s F-keys, with **yellow** caps: F1 Done, RETURN Done (field) or RETURN New Line (box), ← Cancel, HOME Start, CLR Clear, DEL Erase. Cyan caps always mean the screen’s own keys; yellow caps mean keys for the task you’re in. Any future task with its own keys uses yellow too.
+- There is no undo of single edits; ← Cancel puts back the text from before editing started.
+
+**Input dialog box** — a fifth dialog box kind, for a short question that needs typed text (Save Playlist). The question, a blank row, one text field 30 wide, a blank row, then buttons such as Save / Cancel. Typing starts straight away; RETURN presses the highlighted button; ← and RUN/STOP cancel. Like every dialog box, the rest of the screen dims.
+
+**Range checking.** A number field takes digits only and has a range (Port: 1 to 65535), given on the hint line. It refuses more digits than the largest value has, and a value outside the range is refused when you leave the field: the label turns light red, a Warn message says what’s allowed (“Port Must Be 1 to 65535”), and the cursor stays in the field.
+
+**Password fields.** Typed characters show as `*`. F3 (Show) on the editing key bar shows the real text while held or until pressed again; leaving the field hides it again.
+
+**Forms in a dialog box.** A dialog box can hold several fields (Add BBS: Name, Host, Port, User, Password), laid out like a Config screen: labels in a column on the left, fields to the right, the active label highlighted. Cursor up/down move between fields, RETURN moves to the next field, and the buttons sit at the bottom with descriptive words (Save BBS / Cancel). F1 Done saves from any field; ← or RUN/STOP cancels and, if anything was typed, asks Discard / Keep Editing. Save only goes through when every field is valid; otherwise the first bad field is highlighted with its Warn message. Up to 34 wide like any dialog box, or full screen for a big form.
+
+### Numbers and levels
+
+Settings that take a number show the number itself. No slider bars: the standard keeps to plain text.
+
+- **A short list of values** (Screensaver: Off, 1, 2, 5, 10 Min): cycle with left/right. Shown as `< 2 Min >`, with the < > always there.
+- **A level** (Volume, brightness, speed): always shown as **1 to 10**, whatever the hardware uses underneath (the program maps 1–10 onto the SID’s 0–15). Cycles the same way, `< 7 >`; holding left or right repeats. A level that can be switched off starts with the word **Off**, never 0: `Off, 1, 2 … 10`. Only offer Off where it means something: a music player’s own Volume has no Off (Stop and Pause cover silence).
+- **Many values in steps** (Song Time 0:30 to 10:00): cycles in steps, `< 3:00 >`.
+- **Any number** (a port, 1 to 65535): a numbers-only text field (see Text entry); typing or RETURN edits it.
+- In every case the hint line gives the range or the steps (“Left and right: 1 to 10.”). Real quantities keep their own units and numbers (minutes, a port, a color).
+
+### Bars and status messages
+
+The title bar (row 1) and the status bar (row 22) are drawn the SIDAmp way, by one bar routine that every program shares.
+
+- **Always whole.** Every change redraws the entire row: the line, its glow and every label. Nothing else ever writes to a bar row, so a bar is never left half-drawn or with old colors.
+- **The line.** Columns 1-38 hold the line character (columns 0 and 39 stay blank). It glows around each label: light gray (15) for the 2 characters next to it, mid gray (12) for the next 2, dark gray (11) everywhere else.
+- **Items.** A bar shows up to 3 items, each reversed, in Title Case, with a space on each side. One item is centered; two go left (from column 3) and right (ending at column 37); three go left, center and right. The title bar always holds exactly one item, a Title, so the screen’s name is always centered in the same place; state, position and messages belong on the status bar, and machine facts on the top line. The routine can draw up to 3 items on either bar, so a screen that truly needs more up top can be made an exception later.
+- **Roles.** Each item has a role, and the role sets its color:
+
+| Role | Color | For | Example |
+| --- | --- | --- | --- |
+| Title | White (1) | the screen’s name | Playlist, Config |
+| Info | Light blue (14) | state and position | Stereo, Page 1/2, Song 3/18 |
+| Alert | Yellow (7) | something happening or waiting | Saving: Settings, Loading, Autoplay In 27 |
+| Warn | Light red (10) | a problem | Unsaved Changes, Nothing Found |
+| Done | Light green (13) | something finished or succeeded | Saved: Settings, Downloaded: Lyrics.txt |
+
+- **Too wide.** When the items don’t fit with a gap between them, the least important drops until they do. Most important first: Alert, Warn, Done, Title, Info.
+- **Messages.** A status message is just an item in the status bar’s left (or only) slot. Alert stays while the work runs. Warn and Done clear after 3 seconds or on the next key, whichever comes first, and the bar goes back to its normal items.
+- **Wording.** When a message names a thing, the action comes first, then a colon, then the thing: Saving: Settings, Saved: Settings, Playing: After All, Picked: Yellow, Added: Level 29. A message that is complete by itself takes no colon: Discarded Changes, Swapped Two Keys, Reset All Keys. A Warn just says what’s wrong: Nothing Found, Drive 9 Not Answering.
+- **Saving.** Show Alert while saving (Saving: Settings), then Done (Saved: Settings), or Warn if it failed with nothing to decide. A failure that needs a choice gets an Error dialog box.
+- **One at a time.** A new message replaces the old one; messages never stack or scroll.
+
+### Dialog boxes
+
+A dialog box asks a question, reports a problem or shows a wait. There are five kinds, and only five (the fifth, Input, is under Text entry):
+
+| Kind | For | Frame color | Buttons |
+| --- | --- | --- | --- |
+| Confirm | quitting, deleting, overwriting, leaving unsaved changes | White (1) | the action and a safe way out: Quit / Stay; Save / Discard / Cancel |
+| Error | something went wrong | Light red (10) | OK, plus a button that fixes it when there is one (Pick Drive) |
+| Working | a wait that normally takes 2 seconds or more, or could take any time | Yellow (7) | Cancel; the box closes itself when the work is done |
+| Choice | picking one of a few options | White (1) | the options as a list, then Cancel |
+
+**Look**
+
+- A line frame in ck.fnt’s box characters, in the kind’s color, with the title reversed and centered in the top edge.
+- Inside, top to bottom: a blank row, one line of what happened (white), one line of what to do (light gray), a blank row, the buttons, a blank row. A Working box puts its progress bar in place of the second line.
+- Buttons are descriptive words in Title Case that say what happens (Remove / Keep, Save / Discard / Cancel), with the safe button last. Two or three buttons share one row in equal columns: 2 columns of 15, or 3 columns of 10, filling the 30 usable columns exactly. Each word is centered in its column with at least one space on each side, so a word is at most 13 characters (2 buttons) or 8 (3 buttons). Four or more choices are a Choice list, not buttons: one per row, with round or square marks (see Pick one or pick several). The box opens with the highlight on the current choice. Under the list, after a blank row, OK and Cancel are real buttons (2-button row); moving down past the last choice reaches them. OK applies the marked choice; Cancel, ← and RUN/STOP leave the setting as it was. The dialog box routine picks the layout itself: if any word is too long for its column (more than 13 characters with 2 buttons, more than 8 with 3), the dialog box becomes a Choice list instead, with the last (safe) button as the button under it, so a word is never cut. Every button is a reversed bar, like the F-key caps, with one space of black on each side of it (bars 13 wide for 2 buttons, 8 wide for 3). Unselected buttons are reversed light gray (15); the selected one is reversed cyan (3), the same as the list cursor.
+- Always 34 columns wide, at columns 3-36 (centered), leaving 30 usable columns inside the frame and a space on each side. Height fits the content, kept inside the body (rows 2-21). Text lines are at most 30 characters; longer text wraps at a word and the box grows to fit.
+- While a dialog box is open, everything else on the screen dims to dark gray: top line, title bar, body, status bar and key bar. The program saves the screen’s colors (1,000 bytes; in the REU when there is one) and puts them back exactly when the box closes. Live updates behind the box (a clock, a progress bar) pause or draw in dark gray.
+
+**Use**
+
+- Cursor or joystick only: left/right (up/down in a Choice list) moves the highlight; RETURN or fire presses the highlighted button. No letter shortcuts.
+- The highlight always starts on the safe button: Stay, OK, Cancel. Doing something destructive takes a deliberate move and a press.
+- ← and RUN/STOP back out, the same as Cancel or Stay. They never confirm anything.
+- F-keys do nothing while a dialog box is open; that is why the key bar dims. The one exception is a box with text fields: while you edit, the key bar lights up with the editing keys (F1 Done, F3 Show).
+- One dialog box at a time; they never stack. When one leads to another (an error during a Working box, a question while testing the joystick), the frame stays where it is, its size and position unchanged, and only the inside is cleared and redrawn with the new title, text and buttons. Going back redraws the inside again.
+
+**Pick one or pick several**
+
+- **Pick one (radio):** every choice has round brackets, `( )`; the current choice has the ball in green, `(●)`. Moving the cursor doesn’t move the ball; RETURN or fire on a choice moves it there and the highlight jumps to OK, so a second press keeps it. OK applies it, Cancel keeps the old one. Hint line: “RETURN Picks One.”
+- **Pick several (checkboxes):** every item has square brackets, `[ ]`; each checked item has a green check, `[✓]`. RETURN or fire checks or unchecks the item under the cursor. OK applies them all, Cancel keeps things as they were. Hint line: “RETURN Checks or Unchecks.”
+- The bracket shape says which kind of list it is, even before anything is picked: round = one, square = several. Both use the same Choice dialog box, keys and OK / Cancel buttons.
+- On the highlighted row only the mark is reversed (black on cyan) and the item’s name turns white.
+
+**Where the marks go (the rule):** a mark that is part of a **list** goes on the **left**, right before the item name (`( ) Loop 1`, `[✓] Folders`), so the eye never travels across the row. A mark that is a **single control** (one setting with its own label, like `Autostart   [✓]`) goes on the **right**, in the value column. Same characters and colors either way.
+
+**Highlighting a mark:** on the selected row only the mark lights up: the cyan reverse covers exactly the 3 characters of `( )` or `[ ]` (the ball or check reversed inside it), and the item’s name turns white. The rest of the row stays black. The same in dialog box lists, the color grid and a Config checkbox, so a lit mark always means “fire changes this” and the white name says what it belongs to.
+
+**Notices and Working boxes**
+
+**Status bar or box?** A wait is any time the program is busy and can’t be used until it finishes. If the job normally takes less than 2 seconds, it shows an Alert in the status bar (Saving: Settings) and then a Done. If it normally takes 2 seconds or more, or there is no way to know (a big folder, a network drive, dialing), it gets a Working box. The 2 seconds is a starting point, to be changed if it feels wrong in real programs.
+
+- **No Alert kind.** A plain notice that needs no answer (“Saved: Favorites”) goes in the status bar as a Done or Info message, never a dialog box. A dialog box comes up only when something needs an answer or went wrong.
+- **Working, can be stopped** (reading a folder, searching): the task in the title (“Reading Folder”), what it works on (the path), and a live count in light green (“Entries 240”, or “Entries 240 of 454” when the total is known). One Cancel button, selected; ← and RUN/STOP cancel too.
+- **Working, can’t be stopped** (saving, writing a file): no button and no Cancel, the line “Please wait.”, and ← and RUN/STOP do nothing. The box goes away by itself when the job is done.
+- All Working boxes use the yellow frame, the 34-wide box and the dimmed screen, like every other dialog box.
+
+**Progress bar.** Every Working box has a bar, 30 characters wide, on the row under what it works on, with the count under the bar. The checkerboard scrolls sideways (ck.fnt’s four sideways glyphs, one step a frame) so the box always shows it is alive.
+
+- **Total known:** the done part fills solid light green from the left; the rest is a gray checkerboard, scrolling. Count: “Entries 198 of 454”.
+- **Total not known yet:** the whole bar is a light green checkerboard, scrolling. Count: “Entries 198”. When the total becomes known, it switches to the filling bar.
+- A Working box that can’t be stopped (Saving) gets the same bar, still with no Cancel.
+- This is a progress bar only. Settings never use bars (see Numbers and levels).
+
+### Crash screen
+
+When a program catches something it can’t recover from (a BRK, a stuck loop), it shows one full crash screen. It uses the **C64’s ROM font**, not ck.fnt: memory can’t be trusted after a crash, and the QR code needs the ROM’s quarter-block characters (ck.fnt uses five of those slots for the media icons).
+
+![The crash report screen in GUI Demo](images/crash-screen.png)
+
+- **Frame:** a full-screen (40x25) Error dialog box with a **light red (pink)** frame, and “\<Program> Crash Report” reversed in the top edge (black on pink, easy to read). Error dialog boxes use light red frames everywhere.
+- **Left:** the QR code, rows 3-19 from column 2, white on black, drawn 2x2 squares per cell with the quarter blocks. The white border is exactly 2 squares on every side; a 29-square code leaves a half cell over on the right and bottom, which is drawn black so the border looks even.
+- **The QR holds the short link plus the error part:** `https://s.chriskewl.com/<code>?e=<ERROR>` (a one-letter parameter: the link goes to our own crash page, so it doesn’t need GitHub’s `body`). The link stays lowercase; the error part is all capitals, digits and `-` so the QR can store it in its compact mode, which keeps the code at **15 cells** (29x29) with room for an error part of up to 30 characters. The short code is a **crash-tagged code** for that program: it opens our own crash report page (no GitHub account needed) with the details in plain words, optional questions and contact fields, and a Submit button. Reports go straight to the program’s project; the page also offers an optional public GitHub issue.
+- **Right (from row 3, a blank row between groups):** “Scan QR code to / report crash.” (yellow); “Can’t scan? / Copy red lines to:” (light gray); the short link on two lines, `s.chriskewl.com` / `/<code>`, in the URL color, cyan (3); then the error details in **light red** (red is attention): version, build date and time (ISO, 24-hour), PC, A X Y, SP P, and the screen name. The last red line sits level with the bottom of the code.
+- **Buttons (row 22, a blank row under them):** Restart (selected) and Quit, like any dialog box: cursor or joystick to choose, RETURN or fire to press. There is no carry-on: the program’s state can’t be trusted.
+- **Sound:** the Error alert, if sounds are on.
+- The QR code is built at crash time (about 1-1.5 KB of code); each program keeps that code where a crash is least likely to reach it (for SIDAmp, the REU in Ultimate mode).
+
+**Crash report format (the same for every program).** The error part is fixed so reports can be scraped and read by tools:
+
+`VERSION-BUILD-SCREEN-PC-AXY-SP-P` (example: `1.0R2-07-NP-A41F-003F00-F1-B0`)
+
+- VERSION: as shown on the top line, without spaces (`1.0R2`).
+- BUILD: 2 hex digits, the program’s build counter, which goes up with every test build (it wraps after FF), so reports from builds that share a version can be told apart. The About page shows it beside the build date.
+- SCREEN: a 2-letter screen code (below).
+- PC: 4 hex digits. AXY: A, X and Y, 2 hex digits each, run together. SP and P: 2 hex digits each.
+- At most **30 characters** (the format above is 29); one more and the QR grows to 17 cells. Nothing else goes in it: the red lines on screen spell everything out in full for people.
+
+**Screen codes.** Standard screens use the same code in every program; each program adds codes for its own screens and lists them in its repo.
+
+| Code | Screen | Whose |
+| --- | --- | --- |
+| BT | Boot / loading screen | every program |
+| CF | Config | every program |
+| HP | Help | every program |
+| AB | About | every program |
+| SV | Screensaver | every program |
+| QT | Quit confirm | every program |
+| PL | Playlist | SIDAmp |
+| NP | Now Playing | SIDAmp |
+| KB | Keyboard view | SIDAmp |
+| LY | Lyrics | SIDAmp |
+| FV | Favorites | SIDAmp |
+
+A program’s own codes never reuse a standard one.
+
+**Test reports:** the screen code `ZZ` is reserved for testing in every program, and the test string is `0.0T0-00-ZZ-DEAD-000000-FF-00` (version 0.0T0 is never shipped). Any report with version 0.0T0 or screen ZZ is a test and is archived without acting on it.
+
+## Color and text
+
+Color means the same thing in every program: a color is a role, not decoration. These are SIDAmp’s choices, using the C64’s color numbers.
+
+| Role | Color | Example |
+| --- | --- | --- |
+| Border and background | Black (0) | every screen |
+| Top Line facts | Dark gray (11) | CPU 64MHZ, REU 16MB |
+| Program name | Up to the program | the program’s own choice; SIDAmp: SID in white, AMP in yellow |
+| Ordinary items | Light gray (15) | songs, files |
+| Places you can go into | Light blue (14) | folders |
+| The way back | Yellow (7) | <- UP |
+| Marked items | Red (2) | the favorite heart |
+| Key caps | Cyan (3), reversed | F1, F2 |
+| Key labels | White (1); dark gray when the key does nothing now | Play; Favs with no favorites |
+| The selected item | Reversed cyan bar | the cursor in a list |
+| Something to find or wait on | Yellow (7) | a search waiting for its page |
+| Nothing found, an error | Light red (10); FAILED in the pre-loader is red (2) | a search with no match |
+
+**The three grays, one job each:**
+
+| Gray | Meaning | Examples |
+| --- | --- | --- |
+| Light gray (15) | Something you can use or press | values, list items, buttons at rest (reversed light gray bar: action buttons, OK / Cancel) |
+| Mid gray (12) | Decoration, to tell things apart | `[ ]` `( )` `< >` frames, separator lines, the scroll bar’s track |
+| Dark gray (11) | Grayed out: can’t be used now | disabled rows, unused key-bar slots |
+
+**Forms vs. screen pages.** The three-gray rule is strict on **forms** (settings screens, dialog boxes, pickers): there, dark gray means grayed out, and its only other use is a small detail symbol sitting on something that already uses mid gray, for contrast (the drop-down’s ↓ inside its mid gray brackets). On normal **screen pages** (playlist, Now Playing, About, the top line facts on row 0) dark gray is free to use however the screen needs. Selected always means cyan, whatever the gray was.
+
+**Text rules**
+
+- **Title Case** for menu items, setting names and choices: Music Drive, Play Mode, Loop All.
+- **American spelling** in everything the program shows: color, not colour.
+- **Character set:** mixed case, through the shared ck.fnt font (see Character set below).
+- **Short and plain:** messages fit the status bar (38 characters). Say what happened and what to do: No Songs Here, F2 For Another Drive, not Error 62.
+- **Names that don’t fit** are cut, never wrapped, and never cut in the middle of a word on a title bar.
+- **Credits** name people the way they asked to be named, with their website when they have one.
+
+### Character set (ck.fnt)
+
+Everything a Chris Kewl program writes itself uses one shared font, ck.fnt; content from files (title cards, lyrics, PETSCII art) keeps the C64 font it was made in.
+
+- **ck.fnt** is the C64’s lowercase set with our own characters (version 1): heart ($74); right arrow ($5B) and down arrow ($60), which with the C64’s own ← ($1F) and ↑ ($1E) make all four arrows; a transport set for players, picture viewers and mini players: play ($6C), pause ($7B), previous ($7C), next ($7E), stop ($7F); and two patterns that complete the half checkers: top ($6A) and right ($DE), beside the C64’s left ($5C) and bottom ($68); and all four positions of both diagonal stripes, so stripe backgrounds can scroll smoothly. In scroll order: ╲ $5F, $F0, $DF, $F1 and ╱ $E9, $F2, $69, $F3. The checkerboard scrolls too: sideways $66, $DC, $5E, $E8; up and down $66, $EA, $5E, $E6 (diagonal checker scrolling flickers, so use stripes for diagonal motion). Animation slots: $F0, $F1, $F2, $F3, $DC, $E8, $EA, $E6 are made for animating. Like every other ck.fnt character they are fixed: programs never redraw them. A program that needs a different animated background loads its own character set for that screen. Icons fill the same box as capital letters (columns 1-6, rows 0-6). Every other character keeps its normal C64 code. 2 KB with the reverse half; the same file in every program.
+- **Used for everything the program writes itself:** menus, lists, key bars, messages, Help, Config, About.
+- **Content from files keeps the C64 font it was made in.** Title cards and other uppercase PETSCII show in the C64’s uppercase set; lyrics and other lowercase text show in the C64’s lowercase set. The rows they occupy switch font (a raster split); the rest of the screen stays ck.fnt. The lowercase set and ck.fnt differ in only nine normal characters, so lyric rows look seamless. A font switch covers a whole row: one character set per row, so our icons can only appear on ck.fnt rows, never beside a card or a lyric line. Play shows green; pause shows yellow and blinks 1 second on, 1 second off (50 frames each way on PAL, 60 on NTSC).
+- **Why:** a scan of 1,075 CGSC title cards, all of DC Star and CPR (521 cards, 287 stereo parts, 434 lyrics) and 48 .SAX files found that title cards use 27 uppercase-set graphics ck.fnt doesn’t have, often reversed; DC Star and CPR’s quarter-circle border corners alone are on about 1 card in 4. And lyrics use every graphic in the lowercase set, including the five slots ck.fnt reuses: 19 DC Star and CPR lyric files use stripes at 94, 95 and 105. No slot is free in other people’s content, so their content keeps its own font.
+- **Translation table (fallback):** where a font switch can’t happen (a line of card text inside a list), a 128-byte table maps uppercase-set codes to the closest ck.fnt character: letters to capitals, lines and blocks to the same pieces, missing graphics to the nearest match.
+- **Our own icons** go in ck.fnt’s slots; since only program text uses ck.fnt, they never clash with content. Slot rules: thin left and right bars are always $65 and $67 (the C64 also has copies at $74 and $6A, which ck.fnt reuses). Codes 128-255 stay reversed copies by default, because highlighting adds 128; a reversed copy that duplicates another character or is never highlighted may be freed for a new character (two are left over, $EE and $FD; each shows a small numbered box, so if one ever appears on screen it marks a wrong character code; they are reserved for future standard characters, and programs may not use them, not even in their own copy of the font). Letters, digits, punctuation, our icons, the check mark and the bar pieces always keep their reversed copies. Checker patterns are never reversed: reversing a checkerboard just gives the other one ($5E ↔ $66), so keep checkers off rows that can be highlighted and recolor them instead.
+- **Radio ball ($C0 and $DD).** `$C0` is the radio button’s ball, copied from the C64 uppercase set’s full circle (`$51`): 6x6, columns 1-6, rows 1-6, the same place as Stop. `$DD` is its reversed copy, for the highlighted row: the slot is already in the reversed half, so adding 128 would land on `$40` (the line), and the highlight code writes `$DD` instead. Both slots are fixed.
+- **Ellipsis ($EB and $ED).** `$EB` is a one-character `…` (three 1-pixel dots on row 6, columns 1, 3 and 5); `$ED` is its reversed copy for the highlighted row, for the same reason as the radio ball. Both slots are fixed.
+
+## Keys and navigation
+
+The same key does the same job in every program, and the key bar always shows what each F-key does on this screen.
+
+**Main screen F-keys** (SIDAmp’s playlist)
+
+The C64 has four function keys; SHIFT turns each into its even-numbered partner. So each physical key holds a pair of related jobs: the frequent one unshifted (F1, F3, F5, F7: the key bar’s top row) and its less frequent partner with SHIFT (F2, F4, F6, F8: the row under it). Quit needing SHIFT also keeps it from being pressed by accident.
+
+| Key | Kind of job | SIDAmp | Other programs (ideas) |
+| --- | --- | --- | --- |
+| F1 | Go: the main action on the selection | Play | Connect, Start, Show |
+| F2 (SHIFT) | Where: the place things come from | Disk | Board list, drive, folder |
+| F3 | Extra: a second way to start | Random | Dial a random board, random game, slideshow |
+| F4 (SHIFT) | View: what the list shows | Favs / List | Favorites, recent, all |
+| F5 | Config | Config | Config |
+| F6 (SHIFT) | About, Thanks, Testers | About | About |
+| F7 | Help | Help | Help |
+| F8 (SHIFT) | Quit | Quit | Quit |
+
+F1-F4 hold the program’s own jobs of those kinds; a program with no job of a kind leaves that key off its key bar rather than reusing it.
+
+**Key priority.** Unshifted keys come first (one press, no SHIFT), top to bottom of the key bar, then the shifted ones:
+
+1. F1: primary
+2. F3: secondary
+3. F5: third
+4. F7: fourth
+5. F2: fifth
+6. F4: sixth
+7. F6: seventh
+8. F8: eighth
+
+F5 (Config), F7 (Help), F6 (About) and F8 (Quit) are fixed, so a program’s own jobs go on F1, F3, F2, F4, in that order of importance. Anything that destroys data never sits on F1 and always asks with a Confirm dialog box.
+
+F5, F6, F7 and F8 must mean Config, About, Help and Quit on every main screen.
+
+**Inner screens** (Config, Help, About, Now Playing, anything opened from a main screen) follow three rules:
+
+1. **<- is always Back.** The <- key (top left) leaves any inner screen, and RUN/STOP always does the same: the two keys mirror each other on every screen and in every dialog box. Nothing else means Back.
+2. **The key that opens a screen closes it.** F5 opens and closes Config; F7 opens and closes Help. So F7 means Help everywhere, inside Config too.
+3. **Cursor keys do the moving.** Up/down picks an item; left/right steps a number. RETURN opens a drop-down, flips a checkbox or steps a number forward.
+
+An inner screen’s key bar shows only what that screen adds. Config, for example:
+
+```text
+ F1 Save   F3 Undo   F5 Back   F7 Help   <- BACK
+ CRSR U/D SETTING    CRSR L/R CHANGE
+```
+
+**Other keys**
+
+- **Cursor keys** move the selection. **RETURN** opens or starts what’s selected.
+- **Letters and digits** in a list jump to the first match as you type (a FIND: bar shows the text). DEL takes a letter back.
+- **+ and -** turn pages in a long list, and in Help and About (where left and right do too).
+- **H** shows help on screens where letters have jobs (Now Playing).
+- **\*** marks or unmarks a favorite.
+- **C= + a key** is for less common jobs (SIDAmp: C= HOME sets the Music Folder).
+- **RUN/STOP** cancels what’s going on (a long read, a wait), and is Back on an inner screen. It never quits the program.
+- **RESTORE** does nothing, so a stray press can’t crash or exit. A program that switches the KERNAL out sets the NMI vector in the RAM underneath too ($FFFA), not just $0318, or RESTORE can still crash it at that moment.
+- **Joystick:** handled by the shared Joystick module (see Joystick module below). Without the module, a program has no joystick support.
+
+### Joystick module
+
+One shared module, the same in every program that uses it, lets a controller do everything the keyboard can on a menu screen, Config included. It is loaded only when Config has the joystick on; without it there is no joystick support. It suits picture viewers, players and games; a terminal program doesn’t need it.
+
+**Config: the Joystick group**
+
+- **Joystick:** On / Off.
+- **Port:** Port 2 by default. Port 1 is allowed, but its hint warns that on a C64 a joystick in port 1 can type stray keys (that port shares wires with the keyboard).
+- **Buttons:** 1 Button, 2 Buttons or 3 Buttons. Buttons 2 and 3 are read through POTX and POTY.
+- **Buttons group:** one row per action (Press, Menu, Back) showing its button. Highlight a row and press fire: a box asks for the new button (see Press a key); press the one you want and it confirms, e.g. Menu Is Button 2 (Done).
+- **Hold To Go Back:** < 1 Sec >, 1.5, 2, 2.5 or 3 Sec, 2 by default. How long the stick is held Left to leave the Test Joystick box.
+- **Test Joystick:** its own row, with a blank row above it. Opens the Test Joystick dialog box.
+
+**Actions**
+
+| Buttons | Press | Menu | Back |
+| --- | --- | --- | --- |
+| 3 | Fire | Button 2 | Button 3 |
+| 2 | Fire | hold Fire 1.5 seconds | Button 2 |
+| 1 | Fire | hold Fire 1.5 seconds | Back is the first item in the Menu list |
+
+- **Press** acts as RETURN, **Back** as ←, and the stick as the cursor keys (repeating while held).
+- **Menu** opens a Choice dialog box listing the current screen’s key bar jobs (Play, Random, Config, Help, Disk, Favs, About, Quit), then Cancel, so every F-key job is reachable from the controller. With 1 button, Back is added at the top and the highlight starts on the first real job.
+- Holds are timed in frames: 1.5 seconds is 75 frames on PAL, 90 on NTSC.
+
+**Test Joystick dialog box**
+
+- The stick as our four arrows in a cross (all four the same distance from the center), and each button as a reversed label with its job under it (Fire / Press; Button 2 / Open Menu; Button 3 / Go Back). With fewer buttons, two lines under Fire spell out the hold: Hold for 1.5 Sec / to open a Menu.
+- Dark gray = not tested yet. Yellow = held right now. Light green = tested and working; it stays green after you let go, and turns yellow again whenever it’s pressed.
+- Holding Fire past 1.5 seconds turns those two lines green instead of opening the menu, so the timing can be checked.
+- Closing works like any dialog box: holding the stick Left for the Hold To Go Back time (Left means back, like ←, and Fire keeps only its own two jobs, Press and Menu), or ← and RUN/STOP on the keyboard. The Back button only tests itself until everything is green; after that, letting go and pressing it again closes the box. The box says so: Exit: ← or hold Left 2 Sec., with the time that is set. Once everything is green it adds the Back button: Exit: Button 3 or ←, / or hold Left 2 Sec. A hold always shows how far along it is: a third of the way (but never before half a second) the line says Keep holding to go back; once the time is up the left arrow flashes on and off (a third of a second each), the Ding plays, and the line says Let go of Left to go back. Letting go is what closes the box; letting go sooner does nothing. The program waits until everything is let go before it goes on, so the press that closed the box doesn’t also act on the next screen. If anything is still untested, a Confirm replaces the test box and names what’s left (Not everything was tested: Down, Left and Button 2.) with Close / Keep Testing, the highlight on Keep Testing; Keep Testing brings the test back with its greens kept. Everything green closes straight away.
+- **Spell it out.** Anything a person has to hold, or can’t see the result of, is explained in a short sentence with its time (Hold for 1.5 Sec to open a Menu), not a label (Hold: Menu).
+
+**Parked for later:** typing with a controller (an on-screen keyboard for search and text fields).
+
+**Confirming:** anything that deletes, overwrites or quits asks first. F8 Quit always asks, every time, so a wrong key pressed while sorting out a problem can’t end the program: a Confirm dialog box whose highlight starts on Stay. Quitting resets the machine, clearing as much leftover memory as it can. F1 saves without asking and stays on the screen (Saved: Settings, as a Done item). Leaving with changes not saved asks with a Confirm dialog box: Save, Discard, Cancel.
+
+## Standard screens
+
+Every program has these six screens, built the same way.
+
+1. **Pre-loader (the boot screen).** Linux style, because it makes problems easy to spot: the logo, name and version in a fixed area at the top, then one line per step as it happens (LOADED MAIN.OBJ, REU: 16 MB, DRIVE 11: SOFTWARE IEC), each marked OK (green), WARN (yellow) or FAILED (red), with a spinner while it works. A step that fails stops cleanly with its line on screen, never a blank screen. Only the logo may be centered; the step lines start at the left edge. Under the logo, a build line: version, build number and build date and time (V1.0 R1 BUILD 214 2026-12-21 10:58), so a report or screenshot shows exactly which build it came from.
+2. **Help (F7).** Numbered pages of key lists: the key on the left, what it does on the right, in Title Case. The page number shows on the status bar (Page 1/4). + and - or cursor left and right turn the page, and the hint line says so. Help and About pages never hold settings or choices, so left and right are always free to page; F7, <- or RUN/STOP closes Help.
+3. **Config (F5).** The Options layout: settings in groups, the current one’s value in the cyan bar, a hint line under the list. Cursor up/down picks a setting; RETURN opens or flips it, and left/right steps a number. F1 saves and stays (Saved: Settings, as a Done item); F5, <- or RUN/STOP leaves, asking first (a Confirm dialog box) if something changed. A setting that only works after a restart says so. A changed setting shows a yellow \* to its left until it is saved or put back. F3 Undo puts the highlighted setting back to its saved value; F3 is grayed out when that setting hasn’t changed.
+4. **About (F6).** The program, its version, “by Chris Kewl” and chriskewl.com, and the same build line as the pre-loader (version, build number, date and time), then pages for Thanks and Testers. Pages turn as in Help.
+5. **Messages.** Short messages go on the status bar as an Alert, Warn or Done item (see Bars and status messages). Anything longer, any question and any error gets a dialog box (see Dialog boxes).
+6. **Screensaver.** Every program that can sit idle has one. The program’s logo is the first choice and the default, and it starts after 2 minutes by default; both are Config settings. Any key or joystick move ends it and brings the screen back exactly as it was.
+
+### Screens with their own job
+
+Some screens can’t use the bands and layouts as they are, because their job needs the screen another way. They may break the layout rules, but only as far as the job needs, and they keep the rest.
+
+| Screen | Its job needs | What changes | What stays |
+| --- | --- | --- | --- |
+| Terminal (StrikeTerm) | The remote system’s text on as many rows as possible | The body takes the whole screen; status moves to a single line or below the screen. Letters, RETURN and cursor keys go to the remote system, so the program’s own jobs move to C= + key and the F-keys. | <- or RUN/STOP still gets you out to a menu; F7 Help; colors keep their roles on the program’s own lines. |
+| Now Playing (SIDAmp) | Song details, time and voices updating live | The Live view layout; some letter keys get jobs (H help, \* favorite). | The five bands, <- Back, F7 Help. |
+| Pictures, screensaver, title cards | The whole display | All bands hidden while it shows. | Any key brings the screen back exactly as it was. |
+| Game menus (C64U 2600) | A big, picture-led list | The Pick list may show one item per row with art. | Cursor + RETURN to pick, <- Back, F7 Help, F8 Quit. |
+
+**The rule for any new one:** say in its program’s notes what it changes and why, and keep <- Back, F7 Help and the color roles unless the job truly can’t.
+
+## Settings and files
+
+Settings live in one plain-text file a person can read and fix by hand.
+
+- **The settings file** is `<PROGRAM>.INI` in the program’s own folder (SIDAMP.INI). One setting per line, `NAME=VALUE`, a CR at the end of each line: `DRIVE=30`, `PLAY=LOOP ALL`, `SAVER=LOGO`.
+- **Missing or unknown lines** get the default, so an old INI still works with a new version and a broken one never stops the program.
+- **Saving** replaces the whole file: delete, then write. A save that fails says so on the status bar.
+- **Data kept per folder** uses the program’s name too (SIDAMP.FAV, SONGTIME), so files from different programs never collide.
+- **Program parts** loaded by the pre-loader, the main program included, are `.OBJ` files next to the program (MAIN.OBJ, HELP.OBJ). The pre-loader finds them in whatever folder the program started from. Each one ends with its build number, so a mix of old and new files is caught before it can crash.
+- **File names** stay within 16 characters, so they work on every drive, including the 1541.
+
+**Settings rows: one control for each kind**
+
+| Kind of setting | Control | Looks like | Keys |
+| --- | --- | --- | --- |
+| On / Off | Checkbox | `Autostart   [✓]` | RETURN or fire flips it |
+| A named choice | Drop-down: opens the radio list | `Play Mode   Loop All ↓` | RETURN or fire opens the list; OK puts the pick back |
+| A number or level | Stepping | `Volume   < 7 >` | Left and right step it; the hint gives the range |
+| Free text or any number | Text field | `Name   Cottonwood BBS` | Typing or RETURN edits it (see Text entry) |
+
+- **The selected row:** the label turns white and the **value** gets the reversed cyan bar (one space of padding each side), because the value is what the keys change. The label never gets the bar on a settings screen; the full-width bar is for lists of names.
+- Labels line up in one column; every value, checkboxes included, starts in the value column.
+- The drop-down’s ↓ is dark gray at rest and part of the cyan bar on the selected row; the stepping < > always shows.
+
+* **Drop-downs line up.** All drop-downs on one screen share one width: the longest choice of any of them, plus the ↓. The ↓ sits in the same column on every row, and the selected drop-down’s cyan bar covers the whole field, arrow included, so the bar is the same size on every drop-down row.
+* **Gray (disabled) rows:** a setting that doesn’t apply right now is dark gray, label and value. The cursor and its cyan bar **skip** it; it comes back as soon as it applies.
+* **Fold dependent settings together first.** Before graying a row out, see if it belongs inside another setting’s choices: the second SID’s address is a choice of Second SID (None, $D420, $D500, $DE00…), not a separate row. Gray rows are for what can’t be folded in.
+* **No read-only facts on settings screens.** Every row on a settings screen is something you can change. Facts (REU size, firmware version) go on the About screen or an Info group.
+
+**Too long for its field:** a value that doesn’t fit is cut and ends in the one-character `…` (trailing spaces trimmed first), with at least one space before a drop-down’s ↓. The full text shows in the list, or wherever there is room. Text fields keep their ← / → arrows while editing. A folder or file path is the exception: it keeps its end and starts with the … (…Star Trek/), because the folder it ends in matters most. The boot screen’s ROM font has no …, so there a long path starts with three periods.
+
+**Where the ellipsis goes:** only on single values (a drop-down, a text field at rest, a title, a status-bar message), never more than one per row. Names in a list are cut silently to the column width, with no `…`, so a dense list doesn’t fill with dots; the **highlighted** item shows its full name on the hint line.
+
+**File and folder picker**
+
+- **The field:** on a settings screen, a folder or file setting shows its path with a **→** at the right end (“goes to another screen”), next to the drop-down’s ↓. RETURN or fire opens the picker at the current value.
+- **The screen (full screen):** row 2 `Drive` with a drop-down (the radio list of drives: Usb0, Usb1, SD Card, Flash, Temp, Drive 8-11, FTP Server; it scrolls if long); row 3 blank; row 4 the full path in light gray; row 5 blank; from row 6 the contents in **two columns of 18**, starting in column 1, 13 rows deep. ← UP in yellow, folders in light blue, files in dark gray in a folder picker (shown so you know you’re in the right place, never pickable). Scroll bar in column 38.
+- **Keys:** cursor moves (past the bottom or top flips the page), + / − jump a page, typing letters jumps by name, RETURN opens a folder, RETURN on the ← UP entry goes up one, **F1 Use This Folder** picks the folder you’re in, the ← key and RUN/STOP leave the picker and keep the old value. Status bar: item count and Page n/N. Picking a drive jumps to its top folder.
+- **A file picker** is the same screen: files in light gray and RETURN on a file picks it.
+
+**Press a key (key and button capture)**
+
+- **The field:** each action shows its key in yellow (the key color in hints). Selected: the value gets the cyan bar like any setting.
+- **RETURN or fire** opens a yellow-framed Working box: “Press the new key for \<action>.” and a green “Waiting…”. The next key pressed becomes the key. **← and RUN/STOP cancel.** Any key that isn’t a master key can be assigned, SPACE included; a master key is refused with a Warn (Master Key: Can’t Be Used).
+- **Never assignable:** the master keys, whose jobs the program sets, never the person using it. They are ← and RUN/STOP (Back), RETURN (press or open), the four cursor keys (move) and all the F-keys, F1-F8 (each program chooses its own jobs for F1-F4; F5-F8 are Config, About, Help and Quit everywhere). RESTORE is locked too: it does nothing in any program. SHIFT, C= and CTRL are modifier keys, so none of them can be set by itself.
+- **Already used:** a box asks “\<key> is already \<other action>. Swap them? \<other action> gets \<old key>.” with Swap / Cancel, so two actions never share a key and none is left without one. After a swap, a Done message: “Swapped Two Keys”.
+- **Joystick buttons** use the same box: “Press the new button for \<action>.”, with the \[1\] \[2\] \[3\] boxes from the Joystick module.
+- A **Default Keys** row at the end of the group puts every key back, after a Confirm.
+
+**Color picker**
+
+- **The field:** a drop-down showing a 2-column swatch in the color (a reversed space), the color’s name and the ↓. Black, invisible on the black screen, shows as two dark gray ╲ stripe blocks (`$5F`).
+- **The list:** a standard 34-wide dialog box with all 16 colors in two columns of 8, in C64 order (0-7 left, 8-15 right): `( ) ██ Name`, one column between the mark and the swatch. Cursor up, down, left and right move around the grid; RETURN or fire moves the ball; OK / Cancel as usual.
+- **Short color names** wherever space is tight: Black, White, Red, Cyan, Purple, Green, Blue, Yellow, Orange, Brown, Lt Red, Dk Gray, Mid Gray, Lt Green, Lt Blue, Lt Gray.
+
+**Frames on settings rows:** every control shows its frame all the time: `[✓]` checkbox, `[Loop All   ↓]` drop-down (fixed width per screen, ↓ inside the right bracket), `< 7 >` number (natural width for now). Frames are mid gray, values light gray, the ↓ dark gray, the check green. Selected: the whole frame lights up cyan and the label turns white.
+
+**Typing numbers:** every `< >` number field also takes digits. The first digit replaces the value, the next ones are added on (1 then 2 = 12); DEL takes the last digit off. A digit that would go past the range is refused (Warn message with the range). When the field is full (as many digits as its largest value has) the cursor moves on to the next field. Left and right still step it.
+
+**Set Time and Set Date**
+
+- **The field:** `Time [9:05 AM →]`; RETURN or fire opens the box.
+- **Set Time:** “Time now:” at the top shows the result as you change it; then Hour `< 9 >`, Minute `< 05 >`, and in 12 Hour style an inline pick-one pair `(●) AM   ( ) PM`; then Set / Cancel. 24 Hour style has no AM / PM.
+- Up and down move between the parts and the buttons; left and right step; digits type (“Left and right: 1 to 12. Or type it.”). Minutes always 2 digits; hours follow the time format rules.
+- **Set Date** works the same way with Month, Day and Year, laid out in the chosen date style.
+
+**Action buttons in a form**
+
+- A button that does something right away (Test Connection, Scan Drives, Default Keys) sits in the value column on its own row, with a blank row above it, at the **end of its group**, after the fields it uses.
+- At rest: a reversed **light gray** bar with the word in Title Case, centered; selected: cyan. The hint line says what it will do (“RETURN tries the connection now.”).
+- RETURN or fire runs it: a Working box (progress bar, Cancel if it can stop) while it runs, then the result in the status bar (Done, or Warn if it failed). No extra dialog box for a simple result.
+- It doesn’t save the form; F1 Save is separate.
+- Anything that destroys data (Delete BBS, Clear Favorites) asks with a Confirm dialog box first, and is never F1 or the first row of a group.
+
+**List editors (add, reorder, delete)**
+
+- A list the user keeps (a BBS dialing list, a playlist) has F3 Add (opens the item’s form), F2 Reorder and F4 Delete (asks with a Confirm). RETURN keeps doing the list’s own job (dial, play).
+- **Reorder is its own dialog box:** “Pick a board, then move it.” with the list inside. RETURN picks the selected item up: it becomes a **white bar** (the active, working color) with a yellow ↑ before it and ↓ after it, and the status bar shows a yellow Moving alert. Up and down carry it, the others shift to make room, so you always see the real order; RETURN drops it. Pick up and drop as many as you like, then **OK** keeps the new order and **Cancel** throws all of it away. A long list scrolls inside the box with its scroll bar.
+- **Single-column lists are centered** as a block (numbers and names together, names on one straight left edge), with their heading centered above. Two- and three-column lists stay left-aligned; Config label-and-value rows stay as they are.
+
+**Numbered lists in a dialog box:** the numbers start in the box’s normal text column (one column in from the frame, under the first letter of the question). With 1-9 items they are flush (`1.`). With 10 or more, numbers are right-aligned so the dots line up: 1-9 get one space in front (`  1. `), 10+ start flush (`10.`). The names always start one column after the widest number.
+
+## Hardware and drives
+
+One build runs on everything: the program finds out what the machine has and uses the best of it, and says what it found.
+
+| Hardware | Rule |
+| --- | --- |
+| Stock C64, 1541 | The floor. The program must start and do its core job here, even if slowly or with less. A program made for the Ultimate is the exception: its must-haves say so, and the pre-loader halts without them. |
+| REU | Used when present (caches, big files, more room); its size shows on the top line. Not required for the core job unless it’s on the program’s must-have list. |
+| C64 Ultimate / Ultimate 64 / Ultimate II+ | The command interface, turbo speed and the Ultimate’s drives are used when found. |
+| Turbo CPU | Speed shows on the top line. Timing-critical code (music, raster effects) must still run at the right speed. |
+| Drives | Any device 8-30: 1541, SD2IEC, Software IEC, the Ultimate’s drives and folders. Drive numbers are never hard-coded. |
+
+- **One build for every device.** No separate versions for disk, IEC or cartridge: the program decides at run time.
+- **Degrade, don’t fail.** Without the REU or the Ultimate, the feature that needs it goes quiet or dims its key, and the program says why once.
+- **Settings can name a feature the machine lacks** (Music Drive: Ultimate with no REU): the program falls back and keeps the setting for the machine that has it.
+- **Test order:** VICE first, then a real C64 Ultimate, then testers.
+
+**The pre-loader**
+
+The file the user starts is a small pre-loader. It looks at the machine first, and nothing else loads until it knows the program can run. It is the same code in every program; only its table of needs changes, with each item marked must-have or nice-to-have. The order is always:
+
+1. **Logo and build line.**
+2. **Check the machine:** computer and PAL or NTSC, REU and its size, SIDs, the Ultimate’s command interface. One line each.
+3. **Compare with the table.** A missing nice-to-have gets a WARN line that says what the user loses (NO ULTIMATE: NO FOLDER PICKER). A missing must-have gets a FAILED line with what the program needs, what the machine has (NEEDS 40 MHZ, HAS 1) and how to fix it. All missing must-haves are shown at once, then it halts: THIS PROGRAM CAN’T RUN HERE, NOTHING WAS LOADED, and any key resets the machine. There is no way to continue.
+4. **Find and load the files,** one line per file. With a big enough REU every part goes there; without one, parts load when they’re needed. Parts this machine can’t use are skipped.
+5. **Turbo on, last of all,** then the speed is measured and shown (CPU: 64 MHZ). Loading always runs at normal speed, because a real drive needs exact timing.
+6. **Start the program.** It gets everything the pre-loader found and doesn’t check again. The finished screen stays up 1 second, or 2 if there was a WARN; nothing waits for a key.
+
+- **Turbo comes late on an Ultimate.** It keeps the turbo off for about 2.6 seconds after it starts a program, whatever the program asks for. Step 5 waits for it, up to 3.5 seconds from the start.
+- **Nothing is drawn in the borders until the turbo is on,** about 3 seconds after an Ultimate starts the program. Drawn sooner, border bars flicker until it arrives. The screen itself, all 40 x 25 characters, can be drawn right away. The program measures the speed to know the turbo is on; it never just counts seconds. If the turbo doesn’t come on, the borders stay empty.
+- **A program that can’t run without turbo** checks the speed in step 2, so nobody sits through a load only to be told no. It turns the turbo off again to load, and back on in step 5.
+- **With the turbo on,** time things by the screen or a timer chip, never by counting loops, and turn the turbo off while anything loads from a drive.
+- **GUI Demo’s pre-loader is the one to copy** (build 79 and up): `boot.c`, `loader.s`, `load.s` and `handoff.h` hold the code, and `needs.h` holds the table. A new program changes the table, the logo and the list of files. `gdhalt` shows the halt screen on any machine.
+
+**Missing hardware**
+
+- **Can’t run without it** (a must-have is missing): the pre-loader halts before anything loads (see The pre-loader). When changing one of the program’s own settings would fix it, the program starts and shows an Error dialog box instead. First what’s missing, in white (“Ultimate Mode needs a C64 Ultimate or Ultimate 64.”), then how to fix it, in light gray (“Turn on the Command Interface in the Ultimate menu, or pick a different Music Drive.”). Buttons: Settings / Quit.
+- **Runs without it** (a nice-to-have is missing: second SID, REU, fast CPU): no dialog box. The pre-loader shows a WARN line, then the program starts and drops what it can’t do; the top line facts show what it found. Settings that need the missing hardware are gray and skipped, with one dark gray note under the group saying why (“Gray settings need a fast CPU.”); a gray setting shows its off value.
+- **Goes missing while running** (a drive switched off, a stick pulled): a Warn in the status bar (“Drive 9 Not Answering”); the program keeps running and tries again next time. An Error dialog box only if the current job can’t go on.
+- Hardware is always checked before it’s used: never crash or hang because something isn’t there. Say what’s missing, never an internal error number.
+
+**About: This Program and This Machine.** One About page shows both, for bug reports: **This Program** (program, version, build date and time in ISO 24-hour, by) and **This Machine** (computer, CPU speed, REU size, each SID’s address and chip, music and program drives, PAL / NTSC), with a dark gray note “Shown in crash and bug reports.”
+
+## Releases and credits
+
+Every release is named, packed and credited the same way.
+
+- **Versions:** before 1.0, plain tags (v0.5). Release candidates for 1.0 use R: tag `v1.0R0`, `v1.0R1` (no dash or space); the release title reads SIDAmp v1.0 R0. The program shows its version on the top line exactly as released: v1.0 R1.
+- **The version only changes when Chris says to cut one.**
+- **Release files:** the disk image (.d64), the program folder for IEC and Software IEC, and a zip of both. Any folder that would be empty gets a `.txt` file so every FTP program copies it. A Windows `.exe` is always zipped.
+- **CHANGELOG.md** in the repo lists each release, newest first; it’s updated before the release goes up. Chris approves exactly what will be released, then a GitHub job in the repo publishes it.
+- **Credits:** “by Chris Kewl” and chriskewl.com in the boot screen and About. Thanks and Testers pages name each person the way they asked, with their website. Work by others (a format, a routine, a font) is credited by name: Upic by Aleksi Eeben, for example. **DJ Wags** belongs to audio programs (SIDAmp and anything else about music or sound); elsewhere he only appears as an easter egg.
+
+**New program checklist (runbook)**
+
+- [ ] Make the GitHub repo (chriskewl/\<program>).
+- [ ] Chris makes a **crash-tagged** short link for it: `s.chriskewl.com/<code>`, which opens our crash report page for that program.
+- [ ] Put the short code in the program’s crash screen and test it: scan the QR from a real crash screen and check that our crash report page opens with the details filled in.
+- [ ] Short codes so far: SIDAmp (sidamp-cbm) = 63ba.
+
+## Sound alerts
+
+Every Chris Kewl program uses the same short sounds, so they sound the same everywhere, like ck.fnt. Each follows a meaning already in the standard: bright and rising for good news, low and falling for problems, and Press and Back as mirror images so you can hear whether you went in or out.
+
+| Sound | What it is | When |
+| --- | --- | --- |
+| Move | a tiny noise click | the cursor or highlight moves |
+| Press | two quick pulse notes going up | Press / RETURN picks something |
+| Back | the same two notes going down | Back, ←, Cancel |
+| Done | a rising two-note triangle chime | a Done message (Saved: Settings) |
+| Warn | a low falling sawtooth buzz | a Warn message or an Error dialog box |
+| Ding | one soft triangle note | a Confirm or Choice dialog box opens |
+| Alert | a short rising sweep | something needs attention (Autoplay In 27, Waiting For A Button) |
+
+- **Config:** Sounds: Off / Warnings / Alerts / All, Alerts by default. Warnings plays Warn, Ding and Alert; Alerts adds Done; All adds Move, Press and Back. Sound Volume: Low / Medium / High, Medium by default.
+- **Balanced:** every sound is set to about the same loudness; very short sounds (Move) get a little extra so they don’t seem quieter.
+- **Volume without touching music:** the SID’s master volume also controls music, so sounds never change it. Each sound’s loudness comes from its own envelope (sustain level), set per sound and scaled by Sound Volume.
+- **Small:** one SID voice, every sound under a third of a second.
+- **Music always wins:** a program that plays music (SIDAmp) never interrupts it; no sounds play while a song is playing.
+- Previews: GUI Demo plays every one on a real SID (Config, Sounds: All).
+
+## Formats, timing and color
+
+**Formats.** Common formats people know today, each a Config setting so users can match what they’re used to:
+
+| Setting | Choices | Default |
+| --- | --- | --- |
+| Sizes | Blocks / KB and MB | KB and MB |
+| Time | 12 Hour / 24 Hour | 12 Hour (4:58 PM) |
+| Date | 12-16-1978 / 1978-12-16 | 12-16-1978 |
+| Number Separator | 1,075 / 1.075 | 1,075 |
+
+One exception: the build line (boot screen and About) always uses 1978-12-16 and 24-hour time, whatever the settings, so every report and screenshot reads the same. 12 Hour always shows AM or PM with no leading zero (4:58 PM, 9:05 AM); 24 Hour has no AM/PM and a leading zero (16:58, 09:05).
+
+**PAL and NTSC.** Every timer counts in frames, and the standard gives both values (1 second = 50 frames on PAL, 60 on NTSC), as for the pause blink, the joystick holds and the 3-second message clear.
+
+**Color is never the only signal.** Every meaning a color carries also comes through words or position (Saved: Settings says what happened; the highlight is a bar, not just a color), and where sound is on, the sound alerts carry it too.
+
+## Parked for later
+
+- Typing with a controller (an on-screen keyboard). First look at how joystick and controller systems handle typing today, then do it the way people already know
+- Mouse module (1351)
+
+PETSCII BBS screens as a second target. Most of the standard carries over (layout, colors, roles, bars, dialog boxes, keys); ck.fnt, font switching, sounds, the Joystick module and scrolling backgrounds would need fallbacks.

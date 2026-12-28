@@ -1,0 +1,145 @@
+/* overlays: four parts share one slot and load from disk when needed */
+#include "gui.h"
+#include <cbm.h>
+
+u8 cur_ov;
+const char *const ovname[5] = { 0, "GDCFG.OBJ", "GDLIST.OBJ", "GDPICK.OBJ", "GDMISC.OBJ" };
+#define sa ((char *)workmem + AT_OVS)
+#define sb (sa + 40)
+
+void o_config(void); void o_longlist(void); void o_bbslist(void); u8 o_addbbs(char *n, char *h);
+u8 o_folderpick(char *p, const char *t); void o_crash(void); void o_missing(void); void o_messages(void);
+u8 o_colorpick(const char *t, const char *q, u8 cur); u8 o_settime(void);
+u8 o_input_box(const char *t, const char *q, char *buf, u8 max, const char *ok); void o_testjoy(void);
+
+/* with an REU the pre-loader puts every part there, so a part comes back in a blink */
+u8 cached[5];
+#define OVSTART 0xB000
+/* each part's real length: a fetch must not write over the work bytes of the part that called it */
+extern char _OVRO1_RUN__[], _OVRO1_SIZE__[], _OVRO2_RUN__[], _OVRO2_SIZE__[];
+extern char _OVRO3_RUN__[], _OVRO3_SIZE__[], _OVRO4_RUN__[], _OVRO4_SIZE__[];
+static const char *const ovrun[5] = { 0, _OVRO1_RUN__, _OVRO2_RUN__, _OVRO3_RUN__, _OVRO4_RUN__ };
+static const char *const ovsz[5] = { 0, _OVRO1_SIZE__, _OVRO2_SIZE__, _OVRO3_SIZE__, _OVRO4_SIZE__ };
+void reu_part(u8 n, u8 cmd)
+{
+    u16 len = (u16)ovrun[n] + (u16)ovsz[n] - OVSTART;
+    POKE(0xDF02, OVSTART & 255); POKE(0xDF03, OVSTART >> 8);
+    POKE(0xDF04, 0); POKE(0xDF05, 0); POKE(0xDF06, n);       /* part n lives in REU bank n */
+    POKE(0xDF07, len & 255); POKE(0xDF08, len >> 8);
+    POKE(0xDF0A, 0);
+    POKE(0xDF01, cmd);                                          /* $90 stash, $91 fetch */
+}
+
+/* ---- loading a part, the way SIDAmp loads its .OBJ files ----
+   0: KERNAL LOAD from the program's drive
+   1: through the Ultimate's command interface, from the DOS folder the pre-loader found */
+u8 load_mode, lerr;
+u8 kload(void);
+extern u8 kname[20], klen, kdev;
+extern u8 ucmd[96], ulen, ust[2];
+extern u8 *uptr;
+#pragma zpsym ("uptr")
+extern u16 ucount;
+void uci_do(void);
+u8 hdr[2];
+
+static u8 kpart(u8 n, u8 dev)
+{
+    strcpy((char *)kname, ovname[n]); klen = strlen(ovname[n]); kdev = dev;
+    lerr = kload();
+    return lerr == 0;
+}
+
+u8 ok00(void) { return ust[0] == '0' && ust[1] == '0'; }
+
+void dos(u8 cmd) { ucmd[0] = 1; ucmd[1] = cmd; ulen = 2; }
+void dosname(const char *s, u8 prg)
+{
+    u8 c;
+    while ((c = *s++)) { if (c >= 'A' && c <= 'Z') c += 32; ucmd[ulen++] = c; }   /* the real file name: lower case */
+    if (prg) { ucmd[ulen++] = '.'; ucmd[ulen++] = 'p'; ucmd[ulen++] = 'r'; ucmd[ulen++] = 'g'; }
+}
+
+static u8 upart(u8 n)
+{
+    u8 prg;
+    for (prg = 1; ; --prg) {
+        dos(0x02); ucmd[ulen++] = 0x01; dosname(ovname[n], prg);     /* OPEN_FILE, read */
+        uptr = hdr; uci_do();
+        if (ok00()) break;
+        if (!prg) { lerr = 4; return 0; }
+    }
+    dos(0x04); ucmd[2] = 2; ucmd[3] = 0; ulen = 4;                   /* READ_DATA: the load address */
+    uptr = hdr; uci_do();
+    if (ucount != 2) { dos(0x03); uci_do(); lerr = 4; return 0; }
+    uptr = (u8 *)(hdr[0] | (hdr[1] << 8));
+    do { dos(0x04); ucmd[2] = 0; ucmd[3] = 8; ulen = 4; uci_do(); } while (ucount);   /* 2K at a time */
+    dos(0x03); uci_do();                                              /* CLOSE_FILE */
+    return 1;
+}
+
+static u8 part_load(u8 n) { return load_mode ? upart(n) : kpart(n, device); }
+
+static u8 load(u8 n)
+{
+    u8 d = dimmed;
+    if (n == cur_ov || !n) return 1;
+    if (cached[n]) { reu_part(n, 0x91); cur_ov = n; return 1; }
+    if (!part_load(n)) {
+        cur_ov = 0;
+        dimmed = 0; msg(R_WARN, "Can't Load Part of GUI Demo"); dimmed = d;
+        return 0;
+    }
+    cur_ov = n;
+    return 1;
+}
+
+/* A part's status bar texts live in its slot: when another part loads over it they turn into
+   code bytes and the bar would draw garbage. So going into another part puts the caller's texts
+   aside and starts with none, and coming back puts them back. */
+static const char *sect_keep[3];
+static u8 sect_depth;
+static u8 go(u8 n) { bb_off(); if (!sect_depth++) memcpy(sect_keep, sect_t, 6); sect_set(0, 0, 0); return load(n); }
+static void back(u8 o) { load(o); if (!--sect_depth) memcpy(sect_t, sect_keep, 6); }
+void config(void) { u8 o = cur_ov; if (go(1)) o_config(); back(o); }
+void longlist(void) { u8 o = cur_ov; if (go(2)) o_longlist(); back(o); }
+void bbslist(void) { u8 o = cur_ov; if (go(2)) o_bbslist(); back(o); }
+u8 addbbs(char *n, char *h) { u8 o = cur_ov, r = 0; if (go(3)) r = o_addbbs(n, h); back(o); return r; }
+u8 folderpick(char *p, const char *t)
+{
+    u8 o = cur_ov, r = 0;
+    if (!has_uci) {
+        /* the picker reads its folders through the Ultimate */
+        static const char *ok[1] = { "OK" };
+        dialog(LTRED, "Needs an Ultimate", "The Folder Picker needs a C64 Ultimate or Ultimate 64.",
+               "Turn on the Command Interface in the Ultimate menu.", 0, 1, ok, 0);
+        return 0;
+    }
+    strcpy(sa, t);
+    if (go(3)) r = o_folderpick(p, sa);
+    back(o);
+    return r;
+}
+void crash(void) { u8 o = cur_ov; if (go(4)) o_crash(); back(o); }
+void missing(void) { u8 o = cur_ov; if (go(4)) o_missing(); back(o); }
+void messages(void) { u8 o = cur_ov; if (go(4)) o_messages(); back(o); }
+void testjoy(void) { u8 o = cur_ov; if (go(4)) o_testjoy(); back(o); }
+u8 settime(void) { u8 o = cur_ov, r = 0; if (go(4)) r = o_settime(); back(o); return r; }
+u8 colorpick(const char *t, const char *q, u8 cur)
+{
+    u8 o = cur_ov, r = 255;
+    strcpy(sa, t); strcpy(sb, q);
+    if (go(4)) r = o_colorpick(sa, sb, cur);
+    back(o);
+    return r;
+}
+u8 input_box(const char *t, const char *q, char *buf, u8 max, const char *ok)
+{
+    u8 o = cur_ov, r = 255;
+    static char sc_[12];
+    strcpy(sa, t); strcpy(sb, q); strcpy(sc_, ok);
+    if (go(4)) r = o_input_box(sa, sb, buf, max, sc_);
+    back(o);
+    return r;
+}
+
