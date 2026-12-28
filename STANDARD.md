@@ -1,6 +1,6 @@
 # Chris Kewl CBM Text-Based GUI Standard
 
-**Version 1.1**, December 28, 2026, by [Chris Kewl](https://chriskewl.com)
+**Version 1.11**, December 28, 2026, by [Chris Kewl](https://chriskewl.com)
 
 ## Purpose and scope
 
@@ -547,7 +547,7 @@ Every release is named, packed and credited the same way.
 
 ### Release packages
 
-Every release has at least these five. `<name>` is the program and version, such as `sidamp-cbm-v1.0R1`.
+Every release has at least these five, except for Ultimate-only programs (below). `<name>` is the program and version, such as `sidamp-cbm-v1.0R1`.
 
 | Package | File | What it’s for |
 | --- | --- | --- |
@@ -557,6 +557,7 @@ Every release has at least these five. `<name>` is the program and version, such
 | 1541 disk | `<name>.d64` | 5.25-inch disk image, 170K: works almost everywhere. For a 1541, Pi1541, SD2IEC, the Ultimate or VICE. |
 | Cartridge | `<name>.crt` | Starts right away with no disk to load. Holds the program only; the user’s files and settings stay on a drive. For the Ultimate, VICE and cartridges that run `.crt` files. |
 
+- **Ultimate-only programs:** a program that can’t run without an Ultimate may ship only the Software IEC folder, `<name>-softiec.zip`. Its release page says which Ultimate models it runs on, and that this is why there’s one package. A program that also runs on a plain C64 ships all five.
 - **When a program needs more room:** add a CMD native partition, `<name>.dnp`, up to 16 MB with real CBM folders. A music player with its songs is the example. It’s an extra, never a replacement for the five.
 - **Other extras:** a `.d71`, an Ultimate settings file (`<name>.cfg`) or tester notes, when they help.
 - **Every release explains its files.** The release page and a `README.txt` in each zip list every file, what it’s for and who should pick it, in plain words. The page starts with the short answer: which file for which machine.
