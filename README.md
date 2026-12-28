@@ -1,6 +1,6 @@
 # Chris Kewl CBM Text-Based GUI Standard
 
-**Version 1.0**, by Chris Kewl. More at [chriskewl.com](https://chriskewl.com).
+**Version 1.1**, by Chris Kewl. More at [chriskewl.com](https://chriskewl.com).
 
 One set of rules for how my Commodore text-screen programs look, read and behave, so once you know one of
 them, you know them all. It covers the 40 x 25 screen: where things go, what each color means, what each key
@@ -14,22 +14,28 @@ missing.
 | | |
 |---|---|
 | [STANDARD.md](STANDARD.md) | The standard itself. Also as a [PDF](STANDARD.pdf). |
-| [demo/](demo) | **GUI Demo**, a real C64 program that shows every part of the standard. Disk image and zip. |
+| [demo/](demo) | **GUI Demo**, a real C64 program that shows every part of the standard. Disk images and zips. |
 | [guidemo/](guidemo) | GUI Demo's source code, pre-loader included. |
 | [font/](font) | **ck.fnt**, the shared character set, version 1, with a [chart](font/ck-fnt.png). |
 | [tests/](tests) | Small test programs: bars in all four borders, and when an Ultimate's turbo comes on. |
 
 ## Try GUI Demo
 
-Use [demo/gui-demo.d64](demo/gui-demo.d64), then:
+Which file do you need?
+
+| Your setup | File |
+|---|---|
+| C64 Ultimate, Ultimate 64 or Ultimate II+, from its USB stick, SD card or a network folder | [gui-demo-v0.1-softiec.zip](demo/gui-demo-v0.1-softiec.zip): run `guidemo.prg` |
+| VICE with a folder as a drive, SD2IEC, Pi1541 | [gui-demo-v0.1-iec.zip](demo/gui-demo-v0.1-iec.zip) |
+| A 1581 or a `.d81` | [gui-demo-v0.1.d81](demo/gui-demo-v0.1.d81) |
+| A 1541, or anything else that takes a disk image | [gui-demo-v0.1.d64](demo/gui-demo-v0.1.d64) |
+
+They all hold the same build. A cartridge isn't ready yet. Keep all the files together, then:
 
 ```
 LOAD"GUIDEMO",8
 RUN
 ```
-
-For Software IEC or an SD2IEC, use the `softiec` or `iec` folder in [demo/gui-demo.zip](demo/gui-demo.zip), and
-keep all the files together.
 
 It runs on any C64. An REU makes every screen open at once, and a C64 Ultimate or Ultimate 64 adds the border
 bars and full speed. To see what a program does when something it must have is missing, run `GDHALT`: it acts as

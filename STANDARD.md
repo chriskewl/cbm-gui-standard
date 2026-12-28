@@ -1,6 +1,6 @@
 # Chris Kewl CBM Text-Based GUI Standard
 
-**Version 1.0**, December 28, 2026, by [Chris Kewl](https://chriskewl.com)
+**Version 1.1**, December 28, 2026, by [Chris Kewl](https://chriskewl.com)
 
 ## Purpose and scope
 
@@ -541,9 +541,26 @@ Every release is named, packed and credited the same way.
 
 - **Versions:** before 1.0, plain tags (v0.5). Release candidates for 1.0 use R: tag `v1.0R0`, `v1.0R1` (no dash or space); the release title reads SIDAmp v1.0 R0. The program shows its version on the top line exactly as released: v1.0 R1.
 - **The version only changes when Chris says to cut one.**
-- **Release files:** the disk image (.d64), the program folder for IEC and Software IEC, and a zip of both. Any folder that would be empty gets a `.txt` file so every FTP program copies it. A Windows `.exe` is always zipped.
+- **Release files:** every program ships in at least the five packages under Release packages, all with the same build inside. Any folder that would be empty gets a `.txt` file so every FTP program copies it. A Windows `.exe` is always zipped.
 - **CHANGELOG.md** in the repo lists each release, newest first; it’s updated before the release goes up. Chris approves exactly what will be released, then a GitHub job in the repo publishes it.
 - **Credits:** “by Chris Kewl” and chriskewl.com in the boot screen and About. Thanks and Testers pages name each person the way they asked, with their website. Work by others (a format, a routine, a font) is credited by name: Upic by Aleksi Eeben, for example. **DJ Wags** belongs to audio programs (SIDAmp and anything else about music or sound); elsewhere he only appears as an easter egg.
+
+### Release packages
+
+Every release has at least these five. `<name>` is the program and version, such as `sidamp-cbm-v1.0R1`.
+
+| Package | File | What it’s for |
+| --- | --- | --- |
+| Software IEC folder | `<name>-softiec.zip` | The Ultimate’s own storage: C64 Ultimate, Ultimate 64 and Ultimate II+. Program and .OBJ files end in `.prg`, because the Software IEC drive needs it. |
+| IEC folder | `<name>-iec.zip` | A folder used as a drive: VICE, and drives on a real C64’s IEC port such as SD2IEC and Pi1541. The same files with no `.prg` ending. |
+| 1581 disk | `<name>.d81` | 3.5-inch disk image, 800K: the most room of the two disks. For a 1581, SD2IEC, the Ultimate or VICE. |
+| 1541 disk | `<name>.d64` | 5.25-inch disk image, 170K: works almost everywhere. For a 1541, Pi1541, SD2IEC, the Ultimate or VICE. |
+| Cartridge | `<name>.crt` | Starts right away with no disk to load. Holds the program only; the user’s files and settings stay on a drive. For the Ultimate, VICE and cartridges that run `.crt` files. |
+
+- **When a program needs more room:** add a CMD native partition, `<name>.dnp`, up to 16 MB with real CBM folders. A music player with its songs is the example. It’s an extra, never a replacement for the five.
+- **Other extras:** a `.d71`, an Ultimate settings file (`<name>.cfg`) or tester notes, when they help.
+- **Every release explains its files.** The release page and a `README.txt` in each zip list every file, what it’s for and who should pick it, in plain words. The page starts with the short answer: which file for which machine.
+- **A missing package is named.** If one of the five isn’t ready, the release page says so and why.
 
 **New program checklist (runbook)**
 
