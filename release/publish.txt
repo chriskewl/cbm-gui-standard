@@ -1,7 +1,7 @@
-tag: v1.0
-title: Chris Kewl CBM Text-Based GUI Standard v1.0
-commit: c08110f5ee2114312d15439e66513dd92542eee0
-notes: release/v1.0/notes.md
-zip: release/v1.0/cbm-gui-standard-v1.0.zip
-md5: 748198919683ce75ec3dfb43dda58015
+tag: v1.1
+title: Chris Kewl CBM Text-Based GUI Standard v1.1
+commit: 0b9bbc64549756232d076eeaa13e5c26b6c384cb
+notes: release/v1.1/notes.md
+zip: release/v1.1/cbm-gui-standard-v1.1.zip
+md5: eb765faef73ab40a7ac01afd6a0223b5
 prerelease: no
