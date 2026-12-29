@@ -17,7 +17,6 @@ extern const char **cur_keys;
 u8 ll_favs;
 static u8 fmap[64], LL_n;           /* the favorites view: which songs, how many rows */
 #define SG(i) (ll_favs ? fmap[i] : (i))
-#define ISFAV(s) ((favs[(s) >> 3] >> ((s) & 7)) & 1)
 static char findb[12];
 static const char *const edgename[4] = { "Scroll Bar", "A-Z Index", "No Edge", "In Border" };
 #define LL_BORDER (listedge == 3)
@@ -44,14 +43,8 @@ static const char *songtime(u8 i)
     return stb;
 }
 
-/* the details line (row 21): the whole name in white, its one fact in light gray, right-aligned to end
-   in column 38, where the status bar's line ends. The edge bar stops at the last song, clear of it */
-static void detail(const char *name, const char *fact)
-{
-    u8 n = strlen(fact), c = 39 - n;
-    putn(21, 1, name, WHITE, n ? c - 2 : 38);
-    if (n) { fill(21, c - 1, n + 1, 0x20, BLACK); put(21, c, fact, LTGRAY); }
-}
+/* the details line: the whole name, and its time at the right end. The edge bar stops at the last song, clear of it */
+#define detail(name, fact) hint_line(R_HINT, name, fact)
 
 static void ll_item(u8 i, u8 hl)
 {
@@ -158,19 +151,9 @@ static u8 ncase(const char *a, const char *b, u8 n)
     return 1;
 }
 
-#pragma bss-name (push, "LOWBSS2")   /* scratch: written before read */
-static char playb[40];
-#pragma bss-name (pop)
-static void ll_play(u8 i)
-{
-    strcpy(playb, "Playing: "); strcat(playb, songs[SG(i)]);
-    msg(R_DONE, playb);
-}
-
 void o_longlist(void)
 {
     static const char *lk[8] = { "Play", "Random", "Config", "Help", "Layout", 0, "About", "Quit" };
-    static const char *rk[2] = { "Remove", "Keep" };
     u8 sel = 0, k, n, i, fl = 0, fc, typing, said = 0;
     char fb[12];
     findb[0] = 0; fb[0] = 0;
@@ -199,7 +182,7 @@ redraw:
         bb_start();
     } else bb_off();
     if (k) msg(R_WARN, "The Border Bars Need the Turbo");
-    if (said) { said = 0; msg(R_DONE, playb); }
+    if (said) { said = 0; msg(R_DONE, favmsg); }
     for (;;) {
         k = getkey();
         n = sel; fc = 0;
@@ -219,9 +202,15 @@ redraw:
             ll_favs ^= 1;
             goto redraw;
         }
-        if (k == K_RET || k == K_F1) { sound(S_PRESS); ll_play(sel); }
-        else if (k == K_F3) { n = rand() % LL_n; sound(S_PRESS); ll_play(n); }
-        else if (k == K_DOWN) { if (sel + LL_cols < LL_n) n = sel + LL_cols; }
+        if (k == K_RET || k == K_F1 || k == K_F3) {     /* the song's own screen */
+            sound(S_PRESS);
+            np_i = SG(k == K_F3 ? rand() % LL_n : sel);
+            nowplaying();
+            if (!nfavs) ll_favs = 0;
+            if (!ll_favs) sel = np_i;
+            goto redraw;
+        }
+        if (k == K_DOWN) { if (sel + LL_cols < LL_n) n = sel + LL_cols; }
         else if (k == K_UP) { if (sel >= LL_cols) n = sel - LL_cols; }
         else if (k == K_RIGHT) { if (sel + 1 < LL_n) n = sel + 1; }
         else if (k == K_LEFT) { if (sel) n = sel - 1; }
@@ -229,18 +218,13 @@ redraw:
         else if (k == '-') { n = sel >= LL_per ? sel - LL_per : 0; }
         else if (k == '*') {
             i = SG(sel);
-            if (ISFAV(i)) {
-                if (S.askfav && dialog(WHITE, "Remove Favorite", songs[i], " ", "Are you sure you wish to remove this from Favorites?", 2, rk, 1)) continue;
-                strcpy(playb, "Removed: "); --nfavs;
-            } else { strcpy(playb, "Favorited: "); ++nfavs; }
-            favs[i >> 3] ^= 1 << (i & 7);
-            strcat(playb, songs[i]);
+            if (!togfav(i)) continue;
             if (ll_favs) {               /* it leaves this view; the last one takes the view with it */
                 if (!nfavs) { ll_favs = 0; sel = i; }
                 said = 1; goto redraw;
             }
             ll_item(sel, 1); keybar(lk, nfavs ? 0 : 0x20);
-            msg(R_DONE, playb);
+            msg(R_DONE, favmsg);
         } else if (typing) {
             /* typing searches: jump to the first match, the text on the status bar */
             if (k == K_DEL) --fl;
@@ -354,15 +338,15 @@ static void reorder(u8 sel)
     put(RO_r + 2, 5, "Pick a board, then move it.", WHITE);
     ro_all(sel, 0);
     buttons(RO_r + h - 3, 2, lab, 255);
-    hint_at(21, "RETURN picks it up.");
+    hint_at(R_HINT, "RETURN picks it up.");
     sound(S_DING);
     for (;;) {
         k = getkey();
         if (k == K_BACK || k == K_STOP) { hiread(bbs, SAVED, BBSBYTES); sound(S_BACK); break; }
         if (inb) {
-            if (k == K_UP) { inb = 0; sel = nbbs - 1; buttons(RO_r + h - 3, 2, lab, 255); ro_all(sel, 0); hint_at(21, "RETURN picks it up."); }
-            else if (k == K_LEFT) { bsel = 0; buttons(RO_r + h - 3, 2, lab, 0); hint_at(21, "RETURN keeps the new order."); }
-            else if (k == K_RIGHT) { bsel = 1; buttons(RO_r + h - 3, 2, lab, 1); hint_at(21, "RETURN throws the changes away."); }
+            if (k == K_UP) { inb = 0; sel = nbbs - 1; buttons(RO_r + h - 3, 2, lab, 255); ro_all(sel, 0); hint_at(R_HINT, "RETURN picks it up."); }
+            else if (k == K_LEFT) { bsel = 0; buttons(RO_r + h - 3, 2, lab, 0); hint_at(R_HINT, "RETURN keeps the new order."); }
+            else if (k == K_RIGHT) { bsel = 1; buttons(RO_r + h - 3, 2, lab, 1); hint_at(R_HINT, "RETURN throws the changes away."); }
             else if (k == K_RET) {
                 sound(S_PRESS);
                 if (bsel) hiread(bbs, SAVED, BBSBYTES);
@@ -377,15 +361,15 @@ static void reorder(u8 sel)
             sound(S_PRESS);
             carry ^= 1;
             ro_all(sel, carry);
-            hint_at(21, carry ? "Up and down move it. RETURN drops it." : "RETURN picks it up.");
+            hint_at(R_HINT, carry ? "Up/Down moves it. RETURN drops it." : "RETURN picks it up.");
             dimmed = 0;
-            if (carry) bar(22, 1, &alert, &ra); else restore_dimmed(22, 22);
+            if (carry) bar(R_STAT, 1, &alert, &ra); else restore_dimmed(R_STAT, R_STAT);
             dimmed = 1;
             continue;
         }
         if (k == K_DOWN && sel + 1 >= nbbs && !carry) {
             inb = 1; bsel = 0; ro_all(255, 0);
-            buttons(RO_r + h - 3, 2, lab, 0); hint_at(21, "RETURN keeps the new order."); sound(S_MOVE);
+            buttons(RO_r + h - 3, 2, lab, 0); hint_at(R_HINT, "RETURN keeps the new order."); sound(S_MOVE);
             continue;
         }
         i = sel;

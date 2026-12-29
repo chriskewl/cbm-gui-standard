@@ -1,16 +1,18 @@
 #include "gui.h"
+#include "set.h"
 #include <stdlib.h>
 
 void nmi_setup(void);
+void snd_setup(void);
 void settings_init(void);
 
 typedef struct { const char *name; u8 place; const char *hint; } mitem;
 static const mitem items[] = {
     { "Config", 1, "Every kind of setting, in groups." },
-    { "Confirm Box", 0, "A Confirm: the safe button starts lit." },
+    { "Confirm Box", 0, "A Confirm: the safe button is lit." },
     { "Save Changes", 0, "A Confirm with three buttons." },
-    { "Error Box", 0, "An Error: what went wrong, and a fix." },
-    { "Working Box", 0, "A wait you can stop. Total found late." },
+    { "Error Box", 0, "An Error: what went wrong, the fix." },
+    { "Working Box", 0, "A wait you can stop." },
     { "Saving Box", 0, "A wait you can't stop: no Cancel." },
     { "Long Words", 0, "Words too long for buttons: a list." },
     { "Pick One", 0, "A Choice box: round marks, one ball." },
@@ -21,7 +23,7 @@ static const mitem items[] = {
     { "Add BBS", 0, "A form inside a dialog box." },
     { "BBS List", 1, "Add, reorder and delete, numbered." },
     { "Folder Pick", 1, "The folder picker: drives, folders." },
-    { "Long List", 1, "2 or 3 columns, and a choice of edges." },
+    { "Long List", 1, "2 or 3 columns, a choice of edges." },
     { "Messages", 0, "Status bar messages, one per press." },
     { "Missing HW", 0, "Can't run without it: an Error box." },
     { "Joystick", 0, "The Test Joystick box." },
@@ -219,6 +221,7 @@ int main(void)
     memset(SCR, 0x20, 1000);
     POKE(650, 128);       /* every key repeats */
     POKE(657, 128);       /* SHIFT + C= can't switch the font */
+    snd_setup();
     nmi_setup();          /* RESTORE does nothing */
     POKE(0xD011, PEEK(0xD011) | 0x10);
     srand(PEEK(0xD012) | (PEEK(0xA2) << 8));

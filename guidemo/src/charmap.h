@@ -94,3 +94,4 @@
 #pragma charmap(124,124)
 #pragma charmap(125,125)
 #pragma charmap(126,126)
+#pragma charmap (8, 8)      /* the heart; cc65 turns 8 into the DEL key otherwise */

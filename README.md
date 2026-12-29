@@ -1,6 +1,6 @@
 # Chris Kewl CBM Text-Based GUI Standard
 
-**Version 1.12**, by Chris Kewl. More at [chriskewl.com](https://chriskewl.com).
+**Version 1.2**, by Chris Kewl. More at [chriskewl.com](https://chriskewl.com).
 
 One set of rules for how my Commodore text-screen programs look, read and behave, so once you know one of
 them, you know them all. It covers the 40 x 25 screen: where things go, what each color means, what each key
@@ -25,10 +25,10 @@ Which file do you need?
 
 | Your setup | File |
 |---|---|
-| C64 Ultimate, Ultimate 64 or Ultimate II+, from its USB stick, SD card or a network folder | [gui-demo-v0.1-softiec.zip](demo/gui-demo-v0.1-softiec.zip): run `guidemo.prg` |
-| VICE with a folder as a drive, SD2IEC, Pi1541 | [gui-demo-v0.1-iec.zip](demo/gui-demo-v0.1-iec.zip) |
-| A 1581 or a `.d81` | [gui-demo-v0.1.d81](demo/gui-demo-v0.1.d81) |
-| A 1541, or anything else that takes a disk image | [gui-demo-v0.1.d64](demo/gui-demo-v0.1.d64) |
+| C64 Ultimate, Ultimate 64 or Ultimate II+, from its USB stick, SD card or a network folder | [gui-demo-v1.2-softiec.zip](demo/gui-demo-v1.2-softiec.zip): run `guidemo.prg` |
+| VICE with a folder as a drive, SD2IEC, Pi1541 | [gui-demo-v1.2-iec.zip](demo/gui-demo-v1.2-iec.zip) |
+| A 1581 or a `.d81` | [gui-demo-v1.2.d81](demo/gui-demo-v1.2.d81) |
+| A 1541, or anything else that takes a disk image | [gui-demo-v1.2.d64](demo/gui-demo-v1.2.d64) |
 
 They all hold the same build. A cartridge isn't ready yet. Keep all the files together, then:
 

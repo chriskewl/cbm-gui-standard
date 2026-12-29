@@ -1,7 +1,7 @@
+#include "version.h"
 #include "gui.h"
 #pragma code-name ("OVERLAY3")
 #pragma rodata-name ("OVRO3")
-#pragma bss-name ("OVBS3")   /* this part's work bytes live in its own slot */
 #include <stdlib.h>
 #include <cbm.h>
 
@@ -141,3 +141,102 @@ redraw:
     }
 }
 
+
+/* ---------------- Now Playing: a screen about one item ----------------
+   the status bar says when it's a favorite. "Song 116/116" leaves no room for the whole word, so it always says Fav.
+   Config loads over this part's work bytes, so what must last (np_i) is in main memory */
+static char npb[14], npt[6];
+void o_nowplaying(void)
+{
+    static const char *const nk[8] = { "Next", "Random", "Config", "Help", 0, 0, 0, 0 };
+    u8 k, s;
+    u16 t;
+redraw:
+    newscreen("Now Playing");
+    keybar((const char **)nk, 0);
+draw:
+    clrrows(2, R_HINT);
+    putn(3, 1, songs[np_i], WHITE, 38);
+    t = np_i % 7 == 4 ? 0 : 120 + (u16)np_i * 47 % 180;      /* the made-up times of the Long List */
+    if (t) {
+        s = t % 60;
+        strcpy(npt, utoa_(t / 60)); npt[1] = ':'; npt[2] = '0' + s / 10; npt[3] = '0' + s % 10; npt[4] = 0;
+        put(5, 3, "Time", LTGRAY); put(5, 20, npt, WHITE);
+    }
+    put(6, 3, "Next", LTGRAY); putn(6, 20, songs[(np_i + 1) % nsongs], WHITE, 18);
+    put(8, 3, "GUI Demo plays no music.", DKGRAY);
+fav:
+    strcpy(npb, "Song "); strcat(npb, utoa_(np_i + 1)); strcat(npb, "/"); strcat(npb, utoa_(nsongs));
+    sect_set("Stereo", ISFAV(np_i) ? "\x08 Fav" : 0, npb);
+    section();
+    for (;;) {
+        k = getkey();
+        if (k == K_BACK || k == K_STOP) { sound(S_BACK); return; }
+        if (k == K_F1) { np_i = (np_i + 1) % nsongs; sound(S_PRESS); goto draw; }
+        if (k == K_F3) { np_i = rand() % nsongs; sound(S_PRESS); goto draw; }
+        if (k == K_F5) { config(); goto redraw; }
+        if (k == K_F7) { help(); goto redraw; }
+        if (k == '*' && togfav(np_i)) { msg(R_DONE, favmsg); goto fav; }
+    }
+}
+
+/* ---------------- About ---------------- */
+static void arow(u8 r, const char *l, const char *v)
+{
+    put(r, 3, l, LTGRAY);
+    put(r, 20, v, WHITE);
+}
+
+void o_about(void)
+{
+    static const char *const ak[8] = { 0, 0, 0, 0, 0, 0, "Back", 0 };
+    char b[30];
+    u8 k, p = 0;
+    for (;;) {
+        newscreen("About");
+        keybar((const char **)ak, 0);
+        one_row = 1; clrrows(23, 24); put(24, 31, "F6", CYAN | REV); put(24, 34, "Back", WHITE);   /* Back goes at the right end */
+        pagekeys(p, 1);
+        if (p == 0) {
+            put(3, 1, "This Program", WHITE);
+            arow(5, "Program", "GUI Demo");
+            arow(6, "Version", VERSION);
+            strcpy(b, builddate); strcat(b, " "); strcat(b, buildtime);
+            arow(7, "Build", b);
+            strcpy(b, utoa_(buildnum)); arow(8, "Build Number", b);
+            arow(9, "By", "Chris Kewl");
+            put(11, 1, "This Machine", WHITE);
+            arow(13, "Computer", has_uci ? "Ultimate (UCI On)" : "C64");
+            strcpy(b, utoa_(mhz)); strcat(b, mhz > 1 ? " MHz Turbo" : " MHz");
+            arow(14, "CPU", b);
+            if (has_reu) {
+                if (reu_kb >= 1024) { strcpy(b, utoa_(reu_kb >> 10)); strcat(b, " MB"); }
+                else { strcpy(b, utoa_(reu_kb)); strcat(b, " KB"); }
+            } else strcpy(b, "None");
+            arow(15, "REU", b);
+            strcpy(b, "$D400  "); strcat(b, sidchip == 0 ? "6581" : (sidchip == 1 ? "8580" : "Unknown"));
+            arow(16, "SID 1", b);
+            strcpy(b, "Drive "); strcat(b, utoa_(device));
+            arow(17, "Program Drive", b);
+            arow(18, "Video", ntsc ? "NTSC" : "PAL");
+            put(20, 3, "Shown in crash and bug reports.", DKGRAY);
+        } else {
+            put(3, 1, "About GUI Demo", WHITE);
+            put(5, 3, "Every part of the Chris Kewl", LTGRAY);
+            put(6, 3, "CBM Text-Based GUI Standard,", LTGRAY);
+            put(7, 3, "live on a real C64.", LTGRAY);
+            put(9, 3, "by Chris Kewl", WHITE);
+            put(10, 3, "chriskewl.com", CYAN);
+            put(12, 1, "Credits", WHITE);
+            arow(14, "Font", "ck.fnt, Chris Kewl");
+            arow(15, "Built With", "cc65");
+            arow(16, "Model", "SIDAmp");
+        }
+        sect_set(0, p ? "Page 2/2" : "Page 1/2", 0); section();
+        for (;;) {
+            k = getkey();
+            if (k == K_F6 || k == K_BACK || k == K_STOP) { sound(S_BACK); return; }
+            if (((k == '+' || k == K_RIGHT) && !p) || ((k == '-' || k == K_LEFT) && p)) { p ^= 1; sound(S_MOVE); break; }
+        }
+    }
+}

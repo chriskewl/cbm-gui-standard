@@ -120,6 +120,11 @@ u8 folderpick(char *p, const char *t)
     back(o);
     return r;
 }
+u8 np_i;
+void o_nowplaying(void);
+void nowplaying(void) { u8 o = cur_ov; if (go(3)) o_nowplaying(); back(o); }
+void o_about(void);
+void about(void) { u8 o = cur_ov; if (go(3)) o_about(); back(o); }
 void crash(void) { u8 o = cur_ov; if (go(4)) o_crash(); back(o); }
 void missing(void) { u8 o = cur_ov; if (go(4)) o_missing(); back(o); }
 void messages(void) { u8 o = cur_ov; if (go(4)) o_messages(); back(o); }

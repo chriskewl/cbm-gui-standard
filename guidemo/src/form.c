@@ -9,12 +9,12 @@ u8 F_labc = 3, F_valc = 20, F_valw = 18, F_typed, form_dirty;
 
 settings S = {
     1, 0, 0, 0, 0, 0, 0, 0, 1, 0,
-    0, 1, 2, 1, 1, 1, 0, YELLOW, 0, 1, 1,
+    0, 1, 2, 1, 1, 1, 0, YELLOW, 0, 1, 1, 0, 0,
     2, 7, 180, 6502, 2,
     "Cottonwood BBS", "cottonwood.servebbs.com", "demo1234", "/Usb1/CGSC/",
     { 'P', 'N', 'B', '*' }
 };
-typedef u8 snap_fits[1 - (sizeof(settings) > 242) * 2];   /* AT_ADDBBS - AT_SNAP */
+typedef u8 snap_fits[1 - (sizeof(settings) > 244) * 2];   /* AT_ADDBBS - AT_SNAP */
 
 u8 fast, listedge, timestyle, hour24 = 9, minute = 5;
 char *music_folder = S.folder;
@@ -29,8 +29,21 @@ void apply(void)
     joy_on = S.joyon; joy_port = S.joyport + 1; joy_buttons = S.joybtn + 1; joy_hold = S.joyhold + 2;
 }
 
-void settings_init(void) { apply(); }
+void settings_init(void) { apply(); memcpy(&snap, &S, sizeof(S)); }
 void set_listedge(u8 e) { S.listedge = e; apply(); }
+
+/* ---- snap is what was last saved. Settings work at once and stay on until Quit; saving is F1's job ---- */
+u8 unsaved(void)
+{
+    return memcmp(&S, &snap, sizeof(S)) != 0;       /* (Config clears what's left behind the end of its texts) */
+}
+void save_settings(void)
+{
+    msg(R_ALERT, "Saving: Settings");
+    waitframes(40);
+    memcpy(&snap, &S, sizeof(S));
+    msg(R_DONE, "Saved: Settings");
+}
 
 #pragma bss-name (push, "LOWBSS2")   /* scratch: written before read */
 static char tbuf[12];
@@ -145,7 +158,7 @@ void form_draw_row(const frow *f, u8 r, u8 sel)
         }
         break;
     case F_DROP:
-        i = dis ? 0 : *(u8 *)f->val;
+        i = dis && f->fmt != ROW_OFF ? 0 : *(u8 *)f->val;
         frame_field(r, f->opts[i], SC_DOWN, LTGRAY, sel, dis, 255);
         break;
     case F_COLOR:

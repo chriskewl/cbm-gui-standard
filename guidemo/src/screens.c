@@ -1,4 +1,6 @@
+#include "version.h"
 #include "gui.h"
+#include "set.h"
 #include <stdlib.h>
 #include <cbm.h>
 
@@ -12,10 +14,31 @@ extern const char **cur_keys;
 void quit(void)
 {
     const char *lab[2] = { "Quit", "Stay" };
-    if (dialog(WHITE, "Quit", "Quit GUI Demo?", "The C64 will reset.", 0, 2, lab, 1) == 0) {
+    static const char *lab3[3] = { "Save", "Quit", "Stay" };
+    u8 n;
+    if (unsaved()) {                    /* the only place that asks about them: here they would be lost */
+        n = dialog(WHITE, "Quit", "Quit GUI Demo?", "The C64 will reset. Your changed settings aren't saved.", 0, 3, lab3, 2);
+        if (!n) { save_settings(); waitframes(50); }
+        n = n == 2;
+    } else n = dialog(WHITE, "Quit", "Quit GUI Demo?", "The C64 will reset.", 0, 2, lab, 1);
+    if (!n) {
         memset(SCR, 0x20, 1000);
         bb_off(); reset_c64();
     }
+}
+
+/* ---------------- Favorites: * adds at once, and asks before it removes ---------------- */
+char favmsg[40];
+u8 togfav(u8 i)
+{
+    static const char *rk[2] = { "Remove", "Keep" };
+    if (ISFAV(i)) {
+        if (S.askfav && dialog(WHITE, "Remove Favorite", songs[i], " ", "Are you sure you wish to remove this from Favorites?", 2, rk, 1)) return 0;
+        strcpy(favmsg, "Removed: "); --nfavs;
+    } else { strcpy(favmsg, "Favorited: "); ++nfavs; }
+    favs[i >> 3] ^= 1 << (i & 7);
+    strncat(favmsg, songs[i], 28);       /* msg() ends a long one in ... */
+    return 1;
 }
 
 /* ---------------- Help ---------------- */
@@ -32,6 +55,9 @@ static const char *const help1[] = {
     "F7", "Help",
     "F8", "Quit",
     "Letters", "Jump by Name",
+    "", "",
+    "Every Other Screen", 0,
+    "\x06 or RUN/STOP", "Back",
     0 };
 static const char *const help2[] = {
     "Config", 0,
@@ -41,9 +67,24 @@ static const char *const help2[] = {
     "Digits", "Type a Number",
     "+ and -", "Next/Last Group",
     "F1", "Save Settings",
+    "*", "Changed, Not Saved",
     "F3", "Undo This One",
     "F5", "Back",
     "\x06 or RUN/STOP", "Back",
+    0 };
+static const char *const helpt[] = {
+    "Typing in a Field", 0,
+    "Left/Right", "Move in the Text",
+    "HOME", "Go to the Start",
+    "DEL", "Erase to the Left",
+    "SHIFT+DEL", "Open a Space",
+    "SHIFT+HOME", "Clear It All",
+    "F3", "Undo, Then Redo",
+    "F5", "Show a Password",
+    "F1", "Done",
+    "RETURN or Down", "Done, Next Field",
+    "Up", "Done, Last Field",
+    "\x06 or RUN/STOP", "Cancel",
     0 };
 static const char *const help3[] = {
     "Dialog Boxes", 0,
@@ -57,8 +98,12 @@ static const char *const help3[] = {
     "Fire", "RETURN",
     "Hold Fire", "Menu of F-Keys",
     "Button 2 / 3", "Menu / Back",
+    "", "",
+    "Long List", 0,
+    "*", "Favorite On/Off",
+    "Letters", "Jump by Name",
     0 };
-static const char *const *const helps[3] = { help1, help2, help3 };
+static const char *const *const helps[4] = { help1, help2, helpt, help3 };
 
 void help_at(u8 p)
 {
@@ -68,83 +113,24 @@ void help_at(u8 p)
     char b[10];
     for (;;) {
         newscreen("Help");
-        keybar((const char **)hk, 0); pagekeys(p, 2);
+        keybar((const char **)hk, 0); pagekeys(p, 3);
         h = helps[p];
         put(3, 1, h[0], WHITE);
         h += 2; r = 5;
         while (*h) {
             if (h[1]) { put(r, 3, h[0], YELLOW); put(r, 20, h[1], LTGRAY); }
-            else put(r, 1, h[0], WHITE);
+            else { put(r, 1, h[0], WHITE); ++r; }
             h += 2; ++r;
         }
-        strcpy(b, "Page "); strcat(b, utoa_(p + 1)); strcat(b, "/3");
+        strcpy(b, "Page "); strcat(b, utoa_(p + 1)); strcat(b, "/4");
         sect_set(0, b, 0); section();
         for (;;) {
             k = getkey();
             if (k == K_F7 || k == K_BACK || k == K_STOP) { sound(S_BACK); return; }
-            if ((k == '+' || k == K_RIGHT) && p < 2) { ++p; break; }
+            if ((k == '+' || k == K_RIGHT) && p < 3) { ++p; break; }
             if ((k == '-' || k == K_LEFT) && p) { --p; break; }
         }
         sound(S_MOVE);
-    }
-}
-
-/* ---------------- About ---------------- */
-static void arow(u8 r, const char *l, const char *v)
-{
-    put(r, 3, l, LTGRAY);
-    put(r, 20, v, WHITE);
-}
-
-void about(void)
-{
-    static const char *const ak[8] = { 0, 0, 0, 0, 0, 0, "Back", 0 };
-    char b[30];
-    u8 k, p = 0;
-    for (;;) {
-        newscreen("About");
-        keybar((const char **)ak, 0); pagekeys(p, 1);
-        if (p == 0) {
-            put(3, 1, "This Program", WHITE);
-            arow(4, "Program", "GUI Demo");
-            arow(5, "Version", "0.1");
-            strcpy(b, builddate); strcat(b, " "); strcat(b, buildtime);
-            arow(6, "Build", b);
-            strcpy(b, utoa_(buildnum)); arow(7, "Build Number", b);
-            arow(8, "By", "Chris Kewl");
-            put(10, 1, "This Machine", WHITE);
-            arow(11, "Computer", has_uci ? "Ultimate (UCI On)" : "C64");
-            strcpy(b, utoa_(mhz)); strcat(b, mhz > 1 ? " MHz Turbo" : " MHz");
-            arow(12, "CPU", b);
-            if (has_reu) {
-                if (reu_kb >= 1024) { strcpy(b, utoa_(reu_kb >> 10)); strcat(b, " MB"); }
-                else { strcpy(b, utoa_(reu_kb)); strcat(b, " KB"); }
-            } else strcpy(b, "None");
-            arow(13, "REU", b);
-            strcpy(b, "$D400  "); strcat(b, sidchip == 0 ? "6581" : (sidchip == 1 ? "8580" : "Unknown"));
-            arow(14, "SID 1", b);
-            strcpy(b, "Drive "); strcat(b, utoa_(device));
-            arow(15, "Program Drive", b);
-            arow(16, "Video", ntsc ? "NTSC" : "PAL");
-            put(18, 3, "Shown in crash and bug reports.", DKGRAY);
-        } else {
-            put(3, 1, "About GUI Demo", WHITE);
-            put(5, 3, "Every part of the Chris Kewl", LTGRAY);
-            put(6, 3, "CBM Text-Based GUI Standard,", LTGRAY);
-            put(7, 3, "live on a real C64.", LTGRAY);
-            put(9, 3, "by Chris Kewl", WHITE);
-            put(10, 3, "chriskewl.com", CYAN);
-            put(12, 1, "Credits", WHITE);
-            arow(13, "Font", "ck.fnt, Chris Kewl");
-            arow(14, "Built With", "cc65");
-            arow(15, "Model", "SIDAmp");
-        }
-        sect_set(0, p ? "Page 2/2" : "Page 1/2", 0); section();
-        for (;;) {
-            k = getkey();
-            if (k == K_F6 || k == K_BACK || k == K_STOP) { sound(S_BACK); return; }
-            if (((k == '+' || k == K_RIGHT) && !p) || ((k == '-' || k == K_LEFT) && p)) { p ^= 1; sound(S_MOVE); break; }
-        }
     }
 }
 
@@ -155,17 +141,38 @@ void about(void)
 
 /* the Logo saver works like SIDAmp's: the logo sits still and jumps to a new
    spot every 10 seconds, so nothing burns in and nothing moves all the time */
-#define SS_W 21
-#define SS_H 3
+/* the whole logo block, as the pre-loader shows it: the PETSCII logo, one blank column, the words */
+#define SS_T 9
+#define SS_W (SS_T + 26)
+#define SS_H 5
+/* a little dialog box: a white title bar with DEMO in it, a line of text, three buttons (quarter blocks) */
+static const u8 icon[5][8] = {
+    { 0x70, 0x40, 0x40, 0x40, 0x40, 0x40, 0x40, 0x6E },
+    { 0x5D, 0xA0, 0xC4, 0xC5, 0xCD, 0xCF, 0xA0, 0x5D },
+    { 0x5D, 0x20, 0x40, 0x40, 0x40, 0x40, 0x20, 0x5D },
+    { 0x5D, 0x6C, 0x7B, 0x6C, 0x7B, 0x6C, 0x7B, 0x5D },
+    { 0x6D, 0x40, 0x40, 0x40, 0x40, 0x40, 0x40, 0x7D } };
+static const u8 iconcol[5] = { YELLOW, WHITE, LTGRAY, CYAN, YELLOW };
 static void ss_logo(void)
 {
-    u8 y = rand() % (25 - SS_H), x = rand() % (40 - SS_W + 1);
+    u8 y = rand() % (25 - SS_H + 1), x = rand() % (40 - SS_W + 1), i;
+    u16 o;
     memset(SCR, 0x20, 1000);
+    for (i = 0; i < 5; ++i) {
+        o = rowoff[y + i] + x;
+        memcpy(SCR + o, icon[i], 8);
+        memset(COLR + o, saver_col, 8);
+        if (i && i < 4) memset(COLR + o + 1, iconcol[i], 6);
+    }
+    x += SS_T;
     put(y, x, "GUI", saver_col);
     put(y, x + 4, "Demo", saver_col == YELLOW ? WHITE : YELLOW);
-    put(y, x + 9, "v0.1", saver_col);
+    put(y, x + 9, "v" VERSION, saver_col);
     put(y + 1, x, "CBM Text GUI Standard", MDGRAY);
     put(y + 2, x, "by Chris Kewl", DKGRAY);
+    strcpy(favmsg, "Build "); strcat(favmsg, utoa_(buildnum)); strcat(favmsg, " "); strcat(favmsg, builddate);
+    strcat(favmsg, " "); strcat(favmsg, buildtime);
+    put(y + 4, x, favmsg, DKGRAY);
 }
 
 /* the Rainbow saver: SIDAmp's rainbow 64 logo drifts and bounces off the edges. Its quarter
@@ -200,11 +207,12 @@ void screensaver(void)
     u16 jump = 0;
     u8 bb = bb_mode;
     if (bb) bb_mode = 2;
+    in_saver = 1;                       /* nothing else may draw: no cursor, message or working box */
     hiread(SS_SCR, SCR, 1000); hiread(SS_COL, COLR, 1000);
     dimmed = 0;
     memset(SCR, 0x20, 1000);
+    if (saver_kind < 2) { copy_rom_font(); font_rom(); }      /* both logos use its quarter blocks */
     if (saver_kind == 1) {
-        copy_rom_font(); font_rom();
         rx = rand() % (41 - RB_W); ry = rand() % 21; rdx = rdy = 1;
     }
     if (saver_kind == 0) ss_logo();
@@ -225,5 +233,6 @@ void screensaver(void)
     hiread(SCR, SS_SCR, 1000); hiread(COLR, SS_COL, 1000);
     bb_mode = bb;
     dimmed = d;
+    in_saver = 0;
 }
 

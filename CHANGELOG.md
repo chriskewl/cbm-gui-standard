@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.2 (2026-12-29)
+
+- The bottom of the screen has one order, built up from the last row: content, a blank row, the hint line, the status bar, then as many rows of keys as the screen needs.
+- The hint line has its own colors (a name light gray, a fact or a hint mid gray) and two settings: Hint Position (Centered or Left) and Hint Style (Plain or Inverted).
+- Config is one scrolling list, and `+` and `-` jump by group. Leaving it never asks: changes stay on, a yellow `*` shows beside Config on the key bar until they're saved, and only Quit asks.
+- Typing in a field has one row of keys: F1 Done, F3 Undo (which is redo too), F5 Show for passwords, and the back arrow for Cancel.
+- New section, The logo: up to 8 columns by 5 rows, with every word on the boot screen starting in column 9. The Logo screensaver moves the logo and its words as one block, build line included.
+- A key that does nothing now is gray, its cap and its word.
+- Three items on the status bar are evenly spaced. A blank row goes under every heading.
+- A favorite shows as a heart on its own screen too.
+- Sounds: a table of what plays at each setting. Alert only plays when something needs you. Move is a steady tick now.
+- Joystick: one Hold Time for every hold.
+- Releases: every package, and the source, is its own download on the release page.
+- GUI Demo now carries the standard's version, so it's v1.2 (build 109).
+
 ## 1.12 (2026-12-28)
 
 - New section, Favorites: `*` on a favorite asks before it removes it, in every list. A setting, Ask to Remove, turns the question off. Adding never asks. The favorites view is titled "<list>: Favorites" and has no hearts.

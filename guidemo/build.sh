@@ -7,12 +7,12 @@ cd "$(dirname "$0")"
 python3 gen.py
 mkdir -p obj out
 rm -f obj/*.o out/*
-for f in main scr input dlg edit form screens hw data cfg lists addbbs pick misc; do
+for f in main scr input dlg edit form screens hw data artists cfg lists addbbs pick misc; do
   cc65 -t c64 -Or -Cl $XCF -I src -o obj/$f.s src/$f.c
   ca65 -t c64 -o obj/$f.o obj/$f.s
 done
 cc65 -t c64 -Or -I src -o obj/ovl.s src/ovl.c && ca65 -t c64 -o obj/ovl.o obj/ovl.s
-for f in low load fast border; do ca65 -t c64 -o obj/$f.o src/$f.s; done
+for f in low load fast border snd; do ca65 -t c64 -o obj/$f.o src/$f.s; done
 ld65 -C gd.cfg -Ln obj/guidemo.lbl -m obj/guidemo.map -o out/gdmain.obj obj/*.o c64.lib
 python3 check.py
 BN=$(($(cat build.txt) & 255)); BD=$(sed -n 's/.*builddate = "\(.*\)";/\1/p' src/data.c); BT=$(sed -n 's/.*buildtime = "\(.*\)";/\1/p' src/data.c)

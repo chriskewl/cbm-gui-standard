@@ -87,7 +87,7 @@ static u8 listdlg(u8 mode, const char *t, const char *q, const char **opt, u8 n,
     if (sel >= L_vis) L_top = sel - L_vis + 1;
     L_all(sel);
     buttons(L_r + h - 3, nb, mode ? okc : one, 255);
-    hint_at(21, mode == 1 ? "RETURN Picks One." : (mode == 2 ? "RETURN Checks or Unchecks." : "RETURN picks it."));
+    hint_at(R_HINT, mode == 1 ? "RETURN Picks One." : (mode == 2 ? "RETURN Checks or Unchecks." : "RETURN picks it."));
     sound(S_DING);
     for (;;) {
         k = getkey();
@@ -98,7 +98,7 @@ static u8 listdlg(u8 mode, const char *t, const char *q, const char **opt, u8 n,
                 if (sel < L_top) L_top = sel;
                 if (sel >= L_top + L_vis) L_top = sel - L_vis + 1;
                 buttons(L_r + h - 3, nb, mode ? okc : one, 255); L_all(sel); sound(S_MOVE);
-                hint_at(21, mode == 1 ? "RETURN Picks One." : (mode == 2 ? "RETURN Checks or Unchecks." : "RETURN picks it."));
+                hint_at(R_HINT, mode == 1 ? "RETURN Picks One." : (mode == 2 ? "RETURN Checks or Unchecks." : "RETURN picks it."));
             }
             else if (k == K_LEFT && bsel) { --bsel; sound(S_MOVE); buttons(L_r + h - 3, nb, okc, bsel); }
             else if (k == K_RIGHT && bsel < nb - 1) { ++bsel; sound(S_MOVE); buttons(L_r + h - 3, nb, okc, bsel); }
@@ -131,7 +131,7 @@ static u8 listdlg(u8 mode, const char *t, const char *q, const char **opt, u8 n,
                 L_cur = sel; L_all(255);
                 inb = 1; bsel = 0;
                 buttons(L_r + h - 3, nb, okc, 0);
-                hint_at(21, "RETURN keeps it. Up picks again.");
+                hint_at(R_HINT, "RETURN keeps it. Up picks again.");
             }
             else { L_bits ^= (1u << sel); L_item(sel, 1); }
         }

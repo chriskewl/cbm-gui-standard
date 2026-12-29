@@ -9,14 +9,14 @@ typedef signed char s8;
 #define SCR ((u8*)0xE000)   /* under the KERNAL ROM: write freely, read with hiread() */
 #define COLR ((u8*)0xD800)
 /* work memory: the dialog boxes keep what's behind them at its start */
-#define WORK_SIZE 2848
+#define WORK_SIZE 2850
 extern u8 workmem[WORK_SIZE];
 #define savescr (workmem)
 #define savecol (workmem + 1000)
 #define AT_BBS   2000               /* lists.c: the boards, 12 * 31 */
-#define AT_SNAP  2372               /* set.h: Config's copy for Undo, 242 */
-#define AT_ADDBBS 2614              /* lists.c: the Add BBS fields, 154 */
-#define AT_OVS   2768               /* ovl.c: texts handed to another part, 80 */
+#define AT_SNAP  2372               /* set.h: Config's copy for Undo, 244 */
+#define AT_ADDBBS 2616              /* lists.c: the Add BBS fields, 154 */
+#define AT_OVS   2770               /* ovl.c: texts handed to another part, 80 */
 #define PEEK(a) (*(volatile u8*)(a))
 #define POKE(a,v) (*(volatile u8*)(a)=(v))
 
@@ -129,6 +129,7 @@ void msg(u8 role, const char *t);
 void msg_clear(void);
 void msg_silent(u8 role, const char *t);
 void keybar(const char **labels, u8 graymask);   /* labels[8]: F1 F3 F5 F7 F2 F4 F6 F8 */
+extern u8 in_saver;
 void pagekeys(u8 p, u8 last);   /* - Prev and + Next on row 23, gray when there's nowhere to go */
 void keyflow(const char **row23, const char **row24, u8 capcol); /* cap,label pairs, NULL ends */
 void dim(void);
@@ -148,6 +149,7 @@ extern u8 blink_on, blink_state;
 extern u8 sounds, sndvol;
 extern u8 saver_min, saver_kind, saver_col;
 extern u8 joy_on, joy_port, joy_buttons, joy_hold;
+u8 hold_frames(void);
 extern void (*anim)(void);
 extern u8 msg_timer;
 void waitframe(void);
@@ -250,6 +252,11 @@ void quit(void);
 void longlist(void);
 extern u8 ll_favs;      /* Long List opens on: 1 = favorites */
 extern u8 favs[32], nfavs;
+#define ISFAV(s) ((favs[(s) >> 3] >> ((s) & 7)) & 1)
+extern char favmsg[40];
+u8 togfav(u8 i);        /* adds it, or asks and removes it: 0 = kept. Text for the status bar in favmsg */
+void nowplaying(void);  /* the screen of one song, np_i */
+extern u8 np_i;
 u8 folderpick(char *path, const char *t);
 void bbslist(void);
 void crash(void);
@@ -263,6 +270,13 @@ void take_handoff(void);
 void reset_c64(void);
 void copy_rom_font(void);
 void copy_rom_font_from(u16 src);
+/* the keys are always at the very bottom, the status bar right above them, the hint line above that.
+   A screen with one row of keys has all three one row lower; keybar() sets one_row from its labels */
+extern u8 one_row;
+#define R_HINT (21 + one_row)
+#define R_STAT (22 + one_row)
+#define R_KEYS (23 + one_row)
+void hint_line(u8 row, const char *t, const char *fact);   /* fact: 0 = a hint; else details, one at each end */
 void hiread(void *dst, const void *src, u16 n);
 void font_ck(void);
 void font_rom(void);

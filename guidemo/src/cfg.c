@@ -17,7 +17,7 @@ u8 capture(u8 a)
     put(r + 2, 5, b, WHITE);
     put(r + 4, 5, "Waiting" G_ELL, LTGREEN);
     put(r + 6, 5, "\x06 or RUN/STOP cancels.", LTGRAY);
-    hint_at(21, "Not RETURN, cursor keys or F-keys.");
+    hint_at(R_HINT, "Not RETURN, cursor keys or F-keys.");
     for (;;) {
         k = getkey();
         dimmed = 0; msg_clear(); dimmed = 1;
@@ -42,7 +42,7 @@ u8 capture(u8 a)
         put(r + 2, 5, b, WHITE);
         strcpy(b, "Swap them? "); strcat(b, keyact[j]); strcat(b, " gets "); strcat(b, keyname(old)); strcat(b, ".");
         put(r + 3, 5, b, LTGRAY);
-        hint_at(21, "");
+        hint_at(R_HINT, "");
         if (dlg_buttons(r + 6, 2, lab, 1) != 0) { dlg_close(); return 0; }
         keyset[j] = old; keyset[a] = k;
         dlg_close();
@@ -86,6 +86,8 @@ static const char *const o_play[] = { "Loop All", "Loop 1", "All Once", "To End"
 static const char *const o_saver[] = { "Logo", "Rainbow", "Blank" };
 static const char *const o_delay[] = { "Off", "1 Min", "2 Min", "5 Min", "10 Min" };
 static const char *const o_cols[] = { "3 Columns", "2 Columns" };
+static const char *const o_hpos[] = { "Centered", "Left" };
+static const char *const o_hinv[] = { "Plain", "Inverted" };
 static const char *const o_edge[] = { "Scroll Bar", "A-Z Index", "None", "In Border" };
 static const char *const o_gap[] = { "None", "Half", "Full" };
 static const char *const o_side[] = { "Left", "Right" };
@@ -108,6 +110,9 @@ static const frow crow[] = {
     { F_DROP, "Play Mode", &S.playmode, OP(o_play), 0, 5, 0, "RETURN or fire opens the list." },
     { F_NUM, "Volume", &S.volume, 0, 1, 10, 1, "Left and right: 1 to 10. Or type it.", 0 },
     { F_NUM, "Song Time", &S.songtime, 0, 30, 600, 30, "Left and right: 0:30 to 10:00.", 2 },
+    { F_LINK | F_ULT, "Music Folder", S.folder, 0, 0, 0, 0, "RETURN or fire picks a folder." },
+    { F_BLANK },
+    { F_NOTE | F_ULT, "Gray settings need an Ultimate." },
 
     { F_HEAD, "Favorites" },
     { F_CHK, "Ask to Remove", &S.askfav, 0, 0, 0, 0, "Ask before * removes a favorite." },
@@ -116,21 +121,20 @@ static const frow crow[] = {
     { F_TEXT, "Name", S.name, 0, 0, 40, 0, "Just type. Up to 40 characters." },
     { F_TEXT, "Host", S.host, 0, 0, 80, 0, "Just type. Up to 80 characters." },
     { F_NUM, "Port", &S.port, 0, 1, 65535u, 1, "Left and right: 1 to 65535. Or type.", 0 },
-    { F_PASS, "Password", S.pass, 0, 0, 20, 0, "Just type. F3 shows it as you type." },
+    { F_PASS, "Password", S.pass, 0, 0, 20, 0, "Just type. F5 shows it as you type." },
     { F_BLANK },
     { F_ACT, "Test Connection", (void *)act_test, 0, 0, 0, 0, "RETURN tries the connection now." },
 
     { F_HEAD, "Look" },
     { F_DROP, "Screensaver", &S.saver, OP(o_saver), 0, 3, 0, "RETURN or fire opens the list." },
-    { F_NUM, "Saver Delay", &S.saverdelay, OP(o_delay), 0, 4, 1, "Left and right: Off, 1 to 10 minutes.", 1 },
+    { F_NUM, "Saver Delay", &S.saverdelay, OP(o_delay), 0, 4, 1, "Left and right: Off, 1 to 10 Min.", 1 },
     { F_COLOR, "Saver Color", &S.savercol, 0, 0, 0, 0, "RETURN or fire opens the colors." },
     { F_DROP, "List Columns", &S.listcols, OP(o_cols), 0, 2, 0, "3 shows more songs, 2 longer names." },
-    { F_DROP, "List Edge", &S.listedge, OP(o_edge), 0, 3, 0, "What the Long List shows on its edge." },
+    { F_DROP, "List Edge", &S.listedge, OP(o_edge), 0, 3, 0, "What shows at the Long List's edge." },
     { F_DROP, "Border Letters", &S.bletright, OP(o_side), 0, 2, 0, "Which side the A-Z letters are on." },
-    { F_DROP, "Border Gap", &S.bgap, OP(o_gap), 0, 3, 0, "Space between the names and both bars." },
-    { F_LINK | F_ULT, "Music Folder", S.folder, 0, 0, 0, 0, "RETURN or fire picks a folder." },
-    { F_BLANK },
-    { F_NOTE | F_ULT, "Gray settings need an Ultimate." },
+    { F_DROP, "Border Gap", &S.bgap, OP(o_gap), 0, 3, 0, "Space between the names and bars." },
+    { F_DROP, "Hint Position", &S.hintpos, OP(o_hpos), 0, 2, 0, "Where hints like this one go." },
+    { F_DROP, "Hint Style", &S.hintinv, OP(o_hinv), 0, 2, 0, "Inverted puts this line on a strip." },
 
     { F_HEAD, "Clock and Formats" },
     { F_TIME, "Time", 0, 0, 0, 0, 0, "RETURN or fire sets the time." },
@@ -150,21 +154,22 @@ static const frow crow[] = {
     { F_HEAD, "Joystick" },
     { F_CHK, "Joystick", &S.joyon, 0, 0, 0, 0, "RETURN or fire turns it on or off." },
     { F_DROP, "Port", &S.joyport, OP(o_port), 0, 2, 0, "Port 1 can type stray keys on a C64." },
-    { F_DROP, "Buttons", &S.joybtn, OP(o_btn), 0, 3, 0, "Buttons 2 and 3 are read through POT." },
-    { F_NUM, "Hold To Go Back", &S.joyhold, OP(o_hold), 0, 4, 1, "Hold Left this long: 1 to 3 seconds.", 1 },
+    { F_DROP, "Buttons", &S.joybtn, OP(o_btn), 0, 3, 0, "Buttons 2 and 3 use the POT lines." },
+    { F_NUM, "Hold Time", &S.joyhold, OP(o_hold), 0, 4, 1, "For Left (back) and Fire (menu).", 1 },
     { F_BLANK },
     { F_ACT, "Test Joystick", (void *)act_joy, 0, 0, 0, 0, "RETURN opens the Test Joystick box." },
 
     { F_HEAD, "Speed and Sound" },
     { F_DROP | F_FAST, "Turbo Speed", &S.turbo, OP(o_turbo), 0, 9, 0, "RETURN or fire opens the list." },
     { F_CHK | F_FAST, "Fast Loading", &S.fastload, 0, 0, 0, 0, "RETURN or fire turns it on or off." },
-    { F_DROP, "Sounds", &S.sounds, OP(o_sounds), 0, 4, 0, "Warnings: no Done. All: adds moves." },
+    { F_DROP, "Sounds", &S.sounds, OP(o_sounds), 0, 4, 0, "Warnings: problems. All: moves too." },
     { F_DROP, "Sound Volume", &S.sndvol, OP(o_svol), 0, 3, 0, "RETURN or fire opens the list." },
     { F_BLANK },
     { F_NOTE | F_FAST, "Gray settings need a fast CPU." },
 };
 #define NROWS (sizeof(crow) / sizeof(crow[0]))
 static u8 gfirst[8], gcount[8], ngroups;
+static u8 gsk[8], nsk;       /* rows left out before each group and in all: a note that doesn't apply, and the blank row over it */
 static const char *const cfgkeys[8] = { "Save", "Undo", "Back", "Help", 0, 0, 0, 0 }   /* About and Quit belong to the main screens */;
 
 /* ---- changed settings: a yellow * beside them, F3 Undo puts one back ---- */
@@ -196,19 +201,46 @@ static void undo(const frow *f)
     }
 }
 
-static u8 grp_of(u8 i);
-static void crow_draw(u8 i, u8 sel)
+/* ---- one long list that scrolls: a blank row under each heading and one between groups ---- */
+#define VIS 18                          /* screen rows 3 to 20 */
+#define RB (2 + VIS)
+#define VTOT (NROWS + 2 * ngroups - 1 - nsk)
+static u8 top;                          /* the list row at the top of the screen */
+static u8 grp_of(u8 i) { u8 g = 0; while (g + 1 < ngroups && gfirst[g + 1] <= i) ++g; return g; }
+static u8 vrow(u8 i) { u8 g = grp_of(i); return i + 2 * g + (i != gfirst[g]) - gsk[g]; }
+static void crow_put(u8 i, u8 r, u8 sel)
 {
-    u8 r = 3 + i - gfirst[grp_of(i)];
     form_draw_row(&crow[i], r, sel);
     if (changed(&crow[i])) putch(r, 1, '*', YELLOW);
 }
-
-static u8 any_changed(void)
+static void crow_draw(u8 i, u8 sel)
 {
-    u8 i;
-    for (i = 0; i < NROWS; ++i) if (changed(&crow[i])) return 1;
-    return 0;
+    u8 v = vrow(i);
+    if (v >= top && v < top + VIS) crow_put(i, v - top + 3, sel);
+}
+/* list rows lo to hi, which are blank on the screen */
+static u8 hid(u8 i)                     /* a note that doesn't apply, or the blank row over it */
+{
+    if (crow[i].kind == F_BLANK) ++i;
+    return (crow[i].kind & 0x3F) == F_NOTE && !row_dis(&crow[i]);
+}
+static void cfg_rows(u8 lo, u8 hi, u8 sel)
+{
+    u8 i, v;
+    for (i = 0; i < NROWS; ++i) {
+        if (hid(i)) continue;
+        v = vrow(i);
+        if (v > hi) return;
+        if (v >= lo) crow_put(i, v - top + 3, i == sel);
+    }
+}
+
+/* zeros behind the end of each text, so old letters there don't count as a change */
+static void tidy1(char *p, u8 n) { u8 i = strlen(p); while (i < n) p[i++] = 0; }
+static void tidy(void)
+{
+    tidy1(S.name, sizeof(S.name)); tidy1(S.host, sizeof(S.host));
+    tidy1(S.pass, sizeof(S.pass)); tidy1(S.folder, sizeof(S.folder));
 }
 
 static void cfg_keys(u8 sel)
@@ -216,18 +248,22 @@ static void cfg_keys(u8 sel)
     keybar((const char **)cfgkeys, changed(&crow[sel]) ? 0 : 0x02);   /* Undo gray when there's nothing to undo */
 }
 
-static u8 grp_of(u8 i) { u8 g = 0; while (g + 1 < ngroups && gfirst[g + 1] <= i) ++g; return g; }
-
 static char grpbuf[12];
-static void cfg_page(u8 g, u8 sel)
+static void cfg_bars(u8 sel)            /* the scroll bar, the hint and the status bar */
 {
-    u8 i;
-    clrrows(2, 21);
-    for (i = gfirst[g]; i < gfirst[g] + gcount[g]; ++i) crow_draw(i, i == sel);
+    u8 g = grp_of(sel);
+    if (VTOT > VIS) scrollbar(39, 3, VIS, VTOT, VIS, top);
     hint(crow[sel].hint);
     strcpy(grpbuf, "Group "); strcat(grpbuf, utoa_(g + 1)); strcat(grpbuf, "/"); strcat(grpbuf, utoa_(ngroups));
     sect_set(crow[gfirst[g]].label, 0, grpbuf);
     section();
+}
+
+static void cfg_page(u8 sel)
+{
+    clrrows(2, R_HINT);
+    cfg_rows(top, top + VIS - 1, sel);
+    cfg_bars(sel);
 }
 
 static u8 next_sel(u8 i, s8 d)
@@ -239,13 +275,47 @@ static u8 next_sel(u8 i, s8 d)
     }
 }
 
-static void save(void)
+/* the list row to have at the top so i is on the screen, with its heading if it's the first of its group */
+static u8 top_for(u8 i)
 {
-    msg(R_ALERT, "Saving: Settings");
-    waitframes(40);
-    memcpy(&snap, &S, sizeof(S));
-    form_dirty = 0;
-    msg(R_DONE, "Saved: Settings");
+    u8 v = vrow(i), t = top, h = gfirst[grp_of(i)];
+    if (v >= t + VIS) t = v - VIS + 1;
+    if (next_sel(i, 1) == 255) return VTOT > VIS ? VTOT - VIS : 0;      /* the last setting: what's under it shows too */
+    if (next_sel(h, 1) == i) v = vrow(h);
+    if (v < t) t = v;
+    return t;
+}
+
+/* move the rows already on the screen, then draw only the new ones */
+#pragma bss-name (push, "LOWBSS2")
+static u8 rowb[39];
+#pragma bss-name (pop)
+static void row_copy(u8 to, u8 from)
+{
+    hiread(rowb, SCR + rowoff[from], 39);
+    memcpy(SCR + rowoff[to], rowb, 39);
+    memcpy(COLR + rowoff[to], COLR + rowoff[from], 39);
+}
+static void scroll_to(u8 t, u8 sel)
+{
+    u8 d, r;
+    if (t == top) return;
+    d = t > top ? t - top : top - t;
+    if (d >= VIS) { top = t; clrrows(3, RB); cfg_rows(t, t + VIS - 1, sel); return; }
+    if (t > top) {
+        for (r = 3; r < 3 + VIS - d; ++r) row_copy(r, r + d);
+        top = t; clrrows(3 + VIS - d, RB); cfg_rows(t + VIS - d, t + VIS - 1, sel);
+    } else {
+        for (r = RB; r >= 3 + d; --r) row_copy(r, r - d);
+        top = t; clrrows(3, 2 + d); cfg_rows(t, t + d - 1, sel);
+    }
+}
+static void go_to(u8 from, u8 to, u8 t)
+{
+    crow_draw(from, 0);
+    scroll_to(t, to);
+    crow_draw(to, 1);
+    cfg_bars(to);
 }
 
 /* In Border needs a turbo, and its two rows (right after List Edge) are gray without it */
@@ -262,30 +332,30 @@ static u8 edgerows(void)
 void o_config(void)
 {
     u8 sel, g, k, r, n, i;
-    static const char *lab3[3] = { "Save", "Discard", "Cancel" };
     fast = mhz > 1;
-    ngroups = 0;
+    ngroups = nsk = 0;
     for (i = 0; i < NROWS; ++i) {
-        if (crow[i].kind == F_HEAD) gfirst[ngroups++] = i;
+        if (crow[i].kind == F_HEAD) { gsk[ngroups] = nsk; gfirst[ngroups++] = i; }
+        nsk += hid(i);
         gcount[ngroups - 1] = i - gfirst[ngroups - 1] + 1;
         if (crow[i].val == &S.listedge) edge = i;
     }
     edgerows();
-    memcpy(&snap, &S, sizeof(S));
     form_dirty = 0; F_typed = 0;
     F_labc = 3; F_valc = 20; F_valw = 18;
+    top = 0;
     sel = next_sel(0, 1);
 redraw:
     edgerows();                         /* (again: another part may have reloaded this one) */
     newscreen("Config");
     cfg_keys(sel);
-    g = grp_of(sel);
-    cfg_page(g, sel);
+    cfg_page(sel);
     for (;;) {
         k = getkey();
-        r = 3 + sel - gfirst[g];
+        r = vrow(sel) - top + 3;
+        g = grp_of(sel);
         i = crow[sel].kind & 0x3F;
-        if (k == K_DOWN || k == K_UP || k == '+' || k == '-') {   /* + and - always change the group */
+        if (k == K_DOWN || k == K_UP || k == '+' || k == '-') {   /* + and - jump by group, its heading at the top */
             F_typed = 0;
             if (k == '+' || k == '-') {
                 if (k == '+' && g + 1 < ngroups) n = next_sel(gfirst[g + 1], 1);
@@ -294,30 +364,27 @@ redraw:
             } else n = next_sel(sel, k == K_DOWN ? 1 : -1);
             if (n == 255) continue;
             sound(S_MOVE);
-            i = sel; sel = n;
-            if (grp_of(sel) != g) { g = grp_of(sel); cfg_page(g, sel); }
-            else { crow_draw(i, 0); crow_draw(sel, 1); hint(crow[sel].hint); }
+            i = top_for(n);
+            if (k == '+' || k == '-') { i = vrow(gfirst[grp_of(n)]); if (i + VIS > VTOT) i = VTOT > VIS ? VTOT - VIS : 0; }
+            go_to(sel, n, i);
+            sel = n;
             cfg_keys(sel);
             continue;
         }
-        if (k == K_F1) { save(); cfg_page(g, sel); cfg_keys(sel); continue; }
+        if (k == K_F1) { tidy(); save_settings(); cfg_page(sel); cfg_keys(sel); continue; }
         if (k == K_F3) {
             if (!changed(&crow[sel])) continue;
             undo(&crow[sel]); apply(); F_typed = 0;
             sound(S_PRESS);
             crow_draw(sel, 1); cfg_keys(sel);
             if (edgerows()) { crow_draw(edge + 1, 0); crow_draw(edge + 2, 0); }
+            hint(crow[sel].hint);
             msg(R_DONE, "Put Back");
             continue;
         }
         if (k == K_F7) { help_at(1); goto redraw; }
-        if (k == K_F5 || k == K_BACK || k == K_STOP) {
-            if (any_changed()) {
-                n = dialog(WHITE, "Unsaved Changes", "Save your changes?", "Discard puts them back.", 0, 3, lab3, 2);
-                if (n == 2) continue;
-                if (n == 0) save();
-                else { memcpy(&S, &snap, sizeof(S)); apply(); }
-            }
+        if (k == K_F5 || k == K_BACK || k == K_STOP) {      /* never asks: the changes stay on, and Config wears a * */
+            tidy();
             sound(S_BACK);
             return;
         }
@@ -328,7 +395,7 @@ redraw:
         n &= 0x7F;
         if (n == FK_NEXT || n == FK_PREV) {
             i = next_sel(sel, n == FK_NEXT ? 1 : -1);
-            if (i != 255 && grp_of(i) == g) { crow_draw(sel, 0); sel = i; }
+            if (i != 255) { go_to(sel, i, top_for(i)); sel = i; }
         }
         crow_draw(sel, 1);
         if (edgerows()) { crow_draw(edge + 1, 0); crow_draw(edge + 2, 0); }

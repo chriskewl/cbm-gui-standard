@@ -1,3 +1,4 @@
+#include "version.h"
 /* The pre-loader: GUIDEMO itself, the only file the user starts. It looks at the machine first and loads
    nothing until it knows the program can run: halt, or load what this machine can use. One line per step,
    as it happens: [  OK  ] green, [ WARN ] yellow, [FAILED] red, a spinner while it works.
@@ -129,23 +130,24 @@ static void halt(void)
     reset_c64();
 }
 
-static const u8 icon[5][7] = {
-    { 0x70, 0x40, 0x40, 0x40, 0x40, 0x40, 0x6E },
-    { 0x5D, 0xA0, 0xA0, 0xA0, 0xA0, 0xA0, 0x5D },
-    { 0x5D, 0x20, 0x43, 0x43, 0x43, 0x20, 0x5D },
-    { 0x5D, 0x62, 0x62, 0x20, 0x62, 0x62, 0x5D },
-    { 0x6D, 0x40, 0x40, 0x40, 0x40, 0x40, 0x7D } };
-static const u8 iconcol[5] = { YELLOW, CYAN, LTGRAY, CYAN, YELLOW };
+/* a little dialog box: a white title bar with DEMO in it, a line of text, three buttons (quarter blocks) */
+static const u8 icon[5][8] = {
+    { 0x70, 0x40, 0x40, 0x40, 0x40, 0x40, 0x40, 0x6E },
+    { 0x5D, 0xA0, 0x84, 0x85, 0x8D, 0x8F, 0xA0, 0x5D },
+    { 0x5D, 0x20, 0x43, 0x43, 0x43, 0x43, 0x20, 0x5D },
+    { 0x5D, 0x6C, 0x7B, 0x6C, 0x7B, 0x6C, 0x7B, 0x5D },
+    { 0x6D, 0x40, 0x40, 0x40, 0x40, 0x40, 0x40, 0x7D } };
+static const u8 iconcol[5] = { YELLOW, WHITE, LTGRAY, CYAN, YELLOW };
 
 static void logo(void)              /* a little dialog box drawn in PETSCII, the title to its right */
 {
     u8 r, c;
     for (r = 0; r < 5; ++r)
-        for (c = 0; c < 7; ++c) {
-            SCR[r * 40 + 1 + c] = icon[r][c];
-            COLR[r * 40 + 1 + c] = (c == 0 || c == 6) ? YELLOW : iconcol[r];
+        for (c = 0; c < 8; ++c) {
+            SCR[r * 40 + c] = icon[r][c];
+            COLR[r * 40 + c] = (c == 0 || c == 7) ? YELLOW : iconcol[r];
         }
-    bput(0, 9, "GUI", WHITE); bput(0, 13, "DEMO", YELLOW); bput(0, 18, "V0.1", LTGRAY);
+    bput(0, 9, "GUI", WHITE); bput(0, 13, "DEMO", YELLOW); bput(0, 18, "V" VERSION, LTGRAY);
     bput(1, 9, "CBM TEXT GUI STANDARD", LTBLUE);
     bput(2, 9, "BY CHRIS KEWL", LTGRAY);
     strcpy(bb, "BUILD "); addn(BUILD); strcat(bb, " " BUILDDATE);

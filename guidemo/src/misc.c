@@ -105,6 +105,7 @@ void o_messages(void)
         for (n = 5; n; --n) {
             strcpy(b, "Autoplay In: "); strcat(b, utoa_(n));
             msg(R_ALERT, b);
+            if (n == 5) sound(S_ALERT);      /* once, not at every count */
             waitframes(frames_per_sec());
         }
         msg(R_DONE, "Started: Autoplay");
@@ -142,7 +143,7 @@ u8 o_colorpick(const char *t, const char *q, u8 cur)
     put(C_r + 2, 5, q, WHITE);
     for (i = 0; i < 16; ++i) C_item(i, i == sel);
     buttons(C_r + 13, 2, okc, 255);
-    hint_at(21, "RETURN Picks One.");
+    hint_at(R_HINT, "RETURN Picks One.");
     sound(S_DING);
     for (;;) {
         k = getkey();
@@ -206,10 +207,10 @@ static void T_draw(void)
         }
     }
     buttons(T_r + (timestyle ? 9 : 10), 2, okc, T_sel == 3 ? 0 : (T_sel == 4 ? 1 : 255));
-    if (T_sel == 0) hint_at(21, timestyle ? "Left and right: 0 to 23. Or type it." : "Left and right: 1 to 12. Or type it.");
-    else if (T_sel == 1) hint_at(21, "Left and right: 0 to 59. Or type it.");
-    else if (T_sel == 2) hint_at(21, "RETURN picks AM or PM.");
-    else hint_at(21, T_sel == 3 ? "RETURN sets the clock." : "RETURN leaves it as it was.");
+    if (T_sel == 0) hint_at(R_HINT, timestyle ? "Left and right: 0 to 23. Or type it." : "Left and right: 1 to 12. Or type it.");
+    else if (T_sel == 1) hint_at(R_HINT, "Left and right: 0 to 59. Or type it.");
+    else if (T_sel == 2) hint_at(R_HINT, "RETURN picks AM or PM.");
+    else hint_at(R_HINT, T_sel == 3 ? "RETURN sets the clock." : "RETURN leaves it as it was.");
 }
 
 u8 o_settime(void)
@@ -277,7 +278,7 @@ u8 o_input_box(const char *t, const char *q, char *buf, u8 max, const char *okwo
     for (;;) {
         /* typing starts straight away */
         res = edit_field(r + 4, 5, 30, buf, max, 0, "Typing: Name");
-        restore_dimmed(22, 24);
+        restore_dimmed(R_STAT, 24);
         if (res == 0) { res = 255; break; }
         if (edit_exit == K_UP) continue;    /* nothing above the field: keep typing */
         if (edit_exit == K_DOWN) {
@@ -307,11 +308,12 @@ done:
 void o_testjoy(void)
 {
     u8 r = dlg_top(13), tested = 0, k, held, hold_t = 0, fire_h = 0, all, c, back, b_up, done, flash = 0, ready = 0;
-    u8 need = (u16)frames_per_sec() * joy_hold / 2, say = need / 3;   /* Hold To Go Back, and when the line speaks up */
+    u8 need = hold_frames(), say = need / 3;   /* Hold Time, and when the line speaks up */
     static const char *lab[2] = { "Close", "Keep Testing" };
-    char b[64];
+    char b[64], secs[17];
     static const char *const nm[7] = { "Up", "Down", "Left", "Right", "Fire", "Button 2", "Button 3" };
     if (say < frames_per_sec() / 2) say = frames_per_sec() / 2;       /* a tap says nothing */
+    strcpy(secs, "Hold for "); strcat(secs, utoa_(joy_hold >> 1)); strcat(secs, joy_hold & 1 ? ".5 Sec" : " Sec");
     all = (joy_buttons == 3) ? 0x7F : (joy_buttons == 2 ? 0x3F : 0x1F);
     dlg_open();
 again:
@@ -338,9 +340,9 @@ again:
         k = ready ? 3 : (hold_t >= say ? 2 : (back && (tested & all) == all));
         if (k != done) {
             done = k;
-            /* what leaves the box, with the Hold To Go Back time; the Back button joins once all is green */
+            /* what leaves the box, with the Hold Time; the Back button joins once all is green */
             strcpy(b, k == 1 ? "or hold Left " : "Exit: \x06 or hold Left ");
-            strcat(b, utoa_(joy_hold >> 1)); strcat(b, joy_hold & 1 ? ".5 Sec." : " Sec.");
+            strcat(b, secs + 9); strcat(b, ".");
             putn(r + 9, 5, k != 1 ? "" : (back == 0x40 ? "Exit: Button 3 or \x06," : "Exit: Button 2 or \x06,"), LTGRAY, 30);
             putn(r + 10, 5, k == 3 ? "Let go of Left to go back." : (k == 2 ? "Keep holding to go back." : b), k >= 2 ? WHITE : LTGRAY, 30);
         }
@@ -365,8 +367,8 @@ again:
         }
         if (joy_buttons < 3) {
             if (!(held & 0x10)) fire_h = 0; else if (fire_h < 255) ++fire_h;
-            c = fire_h >= frames_per_sec() * 3 / 2 ? LTGREEN : DKGRAY;
-            put(r + 6, 17, "Hold for 1.5 Sec", c); put(r + 7, 17, "to open a Menu", c);
+            c = fire_h >= need ? LTGREEN : DKGRAY;
+            put(r + 6, 17, secs, c); put(r + 7, 17, "to open a Menu", c);
         }
         if (k == K_BACK || k == K_STOP) break;
     }

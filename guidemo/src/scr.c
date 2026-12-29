@@ -1,4 +1,6 @@
+#include "version.h"
 #include "gui.h"
+#include "set.h"
 
 u8 dimmed;
 
@@ -96,7 +98,7 @@ void status_line(void)
     put(0, 1, b, DKGRAY);
     put(0, 13, "GUI", WHITE);
     put(0, 17, "Demo", YELLOW);
-    put(0, 22, "v0.1", WHITE);
+    put(0, 22, "v" VERSION, WHITE);
     if (has_reu) {
         if (reu_kb >= 1024) { strcpy(b, "REU "); strcat(b, utoa_(reu_kb >> 10)); strcat(b, "MB"); }
         else { strcpy(b, "REU "); strcat(b, utoa_(reu_kb)); strcat(b, "KB"); }
@@ -123,7 +125,7 @@ void bar(u8 row, u8 n, const char **txt, const u8 *role)
         if (m < 2) break;
         /* positions */
         if (m == 2) { j = 3; k = 37 - w[1]; ok = (j + w[0] < k - 1); }
-        else { j = (40 - w[1]) / 2; ok = (3 + w[0] < j - 1) && (j + w[1] < 37 - w[2] - 1); }
+        else { j = 34 - w[0] - w[1] - w[2]; ok = j < 34 && j >= 4; }    /* 2 columns or more on each side */
         if (ok) break;
         /* drop the least important kept item */
         k = 255; x = 0;
@@ -139,7 +141,7 @@ void bar(u8 row, u8 n, const char **txt, const u8 *role)
     for (i = 0; i < m; ++i) {
         if (m == 1) x = (40 - w[0]) / 2;
         else if (m == 2) x = i ? 37 - w[1] : 3;
-        else x = i == 0 ? 3 : (i == 1 ? (40 - w[1]) / 2 : 37 - w[2]);
+        else x = i == 0 ? 3 : (i == 1 ? 3 + w[0] + (u8)(34 - w[0] - w[1] - w[2]) / 2 : 37 - w[2]);
         k = pos[i];
         for (d = 1; d <= 4; ++d) {
             j = (d <= 2) ? 2 : 1;
@@ -180,8 +182,8 @@ void section(void)
     if (msg_t) { t[0] = msg_t; ro[0] = msg_role; n = 1; }
     else if (sect_t[0]) { t[0] = sect_t[0]; ro[0] = R_INFO; n = 1; }
     for (i = 1; i < 3; ++i) if (sect_t[i]) { t[n] = sect_t[i]; ro[n] = R_INFO; ++n; }
-    if (n == 0) fill(22, 0, 40, SC_LINE, DKGRAY), putch(22, 0, 0x20, 0), putch(22, 39, 0x20, 0);
-    else bar(22, n, t, ro);
+    if (n == 0) fill(R_STAT, 0, 40, SC_LINE, DKGRAY), putch(R_STAT, 0, 0x20, 0), putch(R_STAT, 39, 0x20, 0);
+    else bar(R_STAT, n, t, ro);
     graymode = 0;
 }
 
@@ -213,7 +215,7 @@ void msg(u8 role, const char *t)
     if (!msg_quiet) {
         if (role == R_DONE) sound(S_DONE);
         else if (role == R_WARN) sound(S_WARN);
-        else if (role == R_ALERT) sound(S_ALERT);
+        /* an Alert message is silent: only one that needs the user plays Alert, once, where it starts */
     }
     section();
 }
@@ -236,17 +238,21 @@ static const u8 kcol[8] = { 1, 11, 21, 31, 1, 11, 21, 31 };
 static const char *const kcap[8] = { "F1", "F3", "F5", "F7", "F2", "F4", "F6", "F8" };
 const char **cur_keys;
 
+u8 one_row;
 void keybar(const char **labels, u8 graymask)
 {
-    u8 i, r;
+    u8 i, r, gray;
     cur_keys = labels;
-    clrrows(23, 24);
+    one_row = !(labels[4] || labels[5] || labels[6] || labels[7]);
+    clrrows(R_KEYS, 24);
     for (i = 0; i < 8; ++i) {
         if (!labels[i]) continue;
-        r = i < 4 ? 23 : 24;
-        put(r, kcol[i], kcap[i], CYAN | REV);
-        put(r, kcol[i] + 3, labels[i], (graymask & (1 << i)) ? DKGRAY : WHITE);
+        r = i < 4 ? R_KEYS : 24;
+        gray = graymask & (1 << i);          /* can't be used now: the key and its word both go gray */
+        put(r, kcol[i], kcap[i], (gray ? DKGRAY : CYAN) | REV);
+        put(r, kcol[i] + 3, labels[i], gray ? DKGRAY : WHITE);
     }
+    if (labels[2] && labels[2][0] == 'C' && unsaved()) putch(R_KEYS, kcol[2] + 2, '*', YELLOW);   /* F5*Config */
 }
 
 void pagekeys(u8 p, u8 last)
@@ -255,8 +261,8 @@ void pagekeys(u8 p, u8 last)
     u8 i, on;
     for (i = 0; i < 2; ++i) {
         on = i ? p < last : p;
-        put(23, kcol[i], pk[i], (on ? CYAN : DKGRAY) | REV);
-        put(23, kcol[i] + 3, pl[i], on ? WHITE : DKGRAY);
+        put(R_KEYS, kcol[i], pk[i], (on ? CYAN : DKGRAY) | REV);
+        put(R_KEYS, kcol[i] + 3, pl[i], on ? WHITE : DKGRAY);
     }
 }
 
@@ -335,15 +341,25 @@ void buttons(u8 r, u8 n, const char **lab, u8 sel)
     dimmed = d;
 }
 
-void hint_at(u8 row, const char *t)
+/* the hint line. A hint (fact = 0) is centered or on the left (Hint Position). Details have the name on the
+   left and one fact at the right end. Hint Style: plain, or a mid gray strip 38 wide. The words are in
+   columns 2 to 37 either way, so nothing moves when the style changes */
+void hint_line(u8 row, const char *t, const char *fact)
 {
-    u8 d = dimmed;
+    /* a name is light gray, its fact and a hint are mid gray. Inverted is the same colors, flipped */
+    u8 d = dimmed, n = strlen(t), f = fact ? strlen(fact) : 0, x = 2;
+    u8 inv = S.hintinv && n ? REV : 0, col = (fact ? LTGRAY : MDGRAY) | inv, fc = MDGRAY | inv;
     dimmed = 0;
-    putn(row, 1, t, LTGRAY, 38);
+    fill(row, 1, 38, 0x20, inv ? col : BLACK);
+    if (!f && !S.hintpos && n < 36) x = (40 - n) / 2;     /* alone on the line, a name goes where hints go */
+    putn(row, x, t, col, f ? 35 - f : 38 - x);     /* padded to column 37 at most */
+    if (f) { if (inv) fill(row, 37 - f, f + 2, 0x20, fc); put(row, 38 - f, fact, fc); }
     dimmed = d;
 }
 
-void hint(const char *t) { hint_at(21, t); }
+void hint_at(u8 row, const char *t) { hint_line(row, t, 0); }
+
+void hint(const char *t) { hint_at(R_HINT, t); }
 
 /* scroll bar: track of mid gray checker, light gray thumb sized to the share shown */
 void scrollbar(u8 col, u8 r0, u8 h, u16 total, u16 shown, u16 top)
@@ -362,6 +378,7 @@ void scrollbar(u8 col, u8 r0, u8 h, u16 total, u16 shown, u16 top)
 
 void newscreen(const char *t)
 {
+    one_row = 0;
     clrrows(1, 24);
     status_line();
     title(t);

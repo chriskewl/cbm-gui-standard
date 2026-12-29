@@ -30,7 +30,7 @@ again:
     put(r + 2, 5, "Add a board to the list.", WHITE);
     for (i = 0; i < 5; ++i) form_draw_row(&arow[i], r + 4 + i, i == sel && !inb);
     buttons(r + 10, 2, lab, inb ? bsel : 255);
-    hint_at(21, inb ? savehint : arow[sel].hint);
+    hint_at(R_HINT, inb ? savehint : arow[sel].hint);
     sound(S_DING);
     for (;;) {
         k = getkey();
@@ -45,7 +45,7 @@ again:
             sound(S_MOVE);
             buttons(r + 10, 2, lab, inb ? bsel : 255);
             form_draw_row(&arow[sel], r + 4 + sel, !inb);
-            hint_at(21, inb ? savehint : arow[sel].hint);
+            hint_at(R_HINT, inb ? savehint : arow[sel].hint);
             continue;
         }
         if (k == K_UP || k == K_DOWN) {
@@ -56,12 +56,12 @@ again:
             sound(S_MOVE);
             if (!inb) form_draw_row(&arow[sel], r + 4 + sel, 1);
             buttons(r + 10, 2, lab, inb ? bsel : 255);
-            hint_at(21, inb ? savehint : arow[sel].hint);
+            hint_at(R_HINT, inb ? savehint : arow[sel].hint);
             continue;
         }
         n = form_key(&arow[sel], k, r + 4 + sel);
         if (n == FK_NO) continue;
-        if (n & 0x80) restore_dimmed(22, 24);
+        if (n & 0x80) restore_dimmed(R_STAT, 24);
         n &= 0x7F;
         if (edit_exit == K_F1) { edit_exit = 0; goto save; }
         form_draw_row(&arow[sel], r + 4 + sel, 0);
@@ -69,7 +69,7 @@ again:
         else if (n == FK_PREV && sel) --sel;
         if (!inb) form_draw_row(&arow[sel], r + 4 + sel, 1);
         buttons(r + 10, 2, lab, inb ? bsel : 255);
-        hint_at(21, inb ? savehint : arow[sel].hint);
+        hint_at(R_HINT, inb ? savehint : arow[sel].hint);
         continue;
 save:
         n = 255;
@@ -93,7 +93,7 @@ cancel:
             box(r, 13, "Throw Away?", WHITE);
             put(r + 2, 5, "Throw away this board?", WHITE);
             put(r + 3, 5, "What you typed will be lost.", LTGRAY);
-            hint_at(21, "");
+            hint_at(R_HINT, "");
             if (dlg_buttons(r + 10, 2, dlab, 1) != 0) { box_inside(r, 13); goto again; }
         }
         sound(S_BACK);
