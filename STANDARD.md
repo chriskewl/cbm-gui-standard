@@ -250,7 +250,7 @@ When a program catches something it can’t recover from (a BRK, a stuck loop), 
 `VERSION-BUILD-SCREEN-PC-AXY-SP-P` (example: `1.0R2-07-NP-A41F-003F00-F1-B0`)
 
 - VERSION: as shown on the top line, without spaces (`1.0R2`).
-- BUILD: 2 hex digits, the program’s build counter, which goes up with every test build (it wraps after FF), so reports from builds that share a version can be told apart. The About page shows it beside the build date.
+- BUILD: 2 hex digits, the program’s build counter, which goes up with every test build (it wraps after FF), so reports from builds that share a version can be told apart. It stays in this report and in the files even when a public release doesn’t show it (see The logo).
 - SCREEN: a 2-letter screen code (below).
 - PC: 4 hex digits. AXY: A, X and Y, 2 hex digits each, run together. SP and P: 2 hex digits each.
 - At most **30 characters** (the format above is 29); one more and the QR grows to 17 cells. Nothing else goes in it: the red lines on screen spell everything out in full for people.
@@ -438,7 +438,7 @@ One shared module, the same in every program that uses it, lets a controller do 
 
 Every program has these six screens, built the same way.
 
-1. **Pre-loader (the boot screen).** Linux style, because it makes problems easy to spot: the logo, name and version in a fixed area at the top, then one line per step as it happens (LOADED MAIN.OBJ, REU: 16 MB, DRIVE 11: SOFTWARE IEC), each marked OK (green), WARN (yellow) or FAILED (red), with a spinner while it works. A step that fails stops cleanly with its line on screen, never a blank screen. The logo and its words follow The logo, below. The build line there (BUILD 214 2026-12-21 10:58) lets a report or screenshot show exactly which build it came from.
+1. **Pre-loader (the boot screen).** Linux style, because it makes problems easy to spot: the logo, name and version in a fixed area at the top, then one line per step as it happens (LOADED MAIN.OBJ, REU: 16 MB, DRIVE 11: SOFTWARE IEC), each marked OK (green), WARN (yellow) or FAILED (red), with a spinner while it works. A step that fails stops cleanly with its line on screen, never a blank screen. The logo and its words follow The logo, below. The build line there (2026-12-21 10:58) lets a report or screenshot show exactly which build it came from.
 2. **Help (F7).** Numbered pages of key lists: the key on the left, what it does on the right, in Title Case. The page number shows on the status bar (Page 1/4). + and - or cursor left and right turn the page, and the key bar shows - Prev and + Next. Help and About pages never hold settings or choices, so left and right are always free to page; F7, <- or RUN/STOP closes Help.
 3. **Config (F5).** The Options layout: one long list of settings in groups that scrolls, with a scroll bar. Cursor up/down picks a setting; RETURN opens or flips it, and left/right steps a number. + and - jump by group. A setting works as soon as it’s changed; one that only works after a restart says so.
    - **A changed setting** shows a yellow \* to its left until it is saved or put back. F3 Undo puts the highlighted setting back to its saved value; F3 is gray when that setting hasn’t changed.
@@ -447,7 +447,7 @@ Every program has these six screens, built the same way.
    - **Quit is the only place that asks,** because that’s where changes would be lost: Save, Quit or Stay, with the highlight on Stay.
    - **A setting changed somewhere else** (a key that switches a list’s columns) counts the same way.
    - **A note under a group** (“Gray settings need an Ultimate.”) takes no room when it doesn’t apply: neither it nor the blank row above it.
-4. **About (F6).** The program, its version, “by Chris Kewl” and chriskewl.com, and the same build line as the pre-loader (version, build number, date and time), then pages for Thanks and Testers. Pages turn as in Help.
+4. **About (F6).** The program, its version, “by Chris Kewl” and chriskewl.com, and the same build line as the pre-loader, then pages for Thanks and Testers. Pages turn as in Help.
 5. **Messages.** Short messages go on the status bar as an Alert, Warn or Done item (see Bars and status messages). Anything longer, any question and any error gets a dialog box (see Dialog boxes).
 6. **Screensaver.** Every program that can sit idle has one. Logo is the first choice and the default: the program’s whole logo block, its PETSCII logo and its words with the build line, moving as one piece (see The logo). It starts after 2 minutes by default; both are Config settings. Nothing else draws while it’s on: no cursor, no message, no clock. Any key or joystick move ends it and brings the screen back exactly as it was.
 
@@ -461,10 +461,12 @@ Every program has a PETSCII logo, the same one on the boot screen and in the Log
         LLLLLLLL CGSC SIDPLAYER                <- row 1  what it is
         LLLLLLLL BY CHRIS KEWL                 <- row 2  credit
         LLLLLLLL                               <- row 3  blank
-        LLLLLLLL BUILD 214 2026-12-21 10:58    <- row 4  build line
+        LLLLLLLL 2026-12-21 10:58              <- row 4  build line
                                                <- row 5  blank
         [  OK  ] C64 ULTIMATE, PAL             <- row 6  the first step
 ```
+
+**The build line** is the date and time the program was built, the same on the boot screen, in About and in the Logo screensaver. A test build has its build number in front: `BUILD 214 2026-12-21 10:58`. A public release never shows a build number, only `2026-12-21 10:58`. One switch when building picks test or public.
 
 - **Size:** at most 8 columns by 5 rows, in columns 0-7 and rows 0-4.
 - **Why 8:** each step’s mark, `[  OK  ]`, is 8 columns wide too. Column 8 stays blank, and every word on the screen, beside the logo and in the steps under it, starts in **column 9**.
@@ -503,7 +505,7 @@ Settings live in one plain-text file a person can read and fix by hand.
 - **Missing or unknown lines** get the default, so an old INI still works with a new version and a broken one never stops the program.
 - **Saving** replaces the whole file: delete, then write. A save that fails says so on the status bar.
 - **Data kept per folder** uses the program’s name too (SIDAMP.FAV, SONGTIME), so files from different programs never collide.
-- **Program parts** loaded by the pre-loader, the main program included, are `.OBJ` files next to the program (MAIN.OBJ, HELP.OBJ). The pre-loader finds them in whatever folder the program started from. Each one ends with its build number, so a mix of old and new files is caught before it can crash.
+- **Program parts** loaded by the pre-loader, the main program included, are `.OBJ` files next to the program (MAIN.OBJ, HELP.OBJ). The pre-loader finds them in whatever folder the program started from. Each one ends with its build number, in public releases too, so a mix of old and new files is caught before it can crash.
 - **File names** stay within 16 characters, so they work on every drive, including the 1541.
 
 **Settings rows: one control for each kind**
