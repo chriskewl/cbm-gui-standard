@@ -1,7 +1,11 @@
-tag: v1.12
-title: Chris Kewl CBM Text-Based GUI Standard v1.12
-commit: 9698bcb3fcffb6cae55e1a8539dc4f56b686d1d7
-notes: release/v1.12/notes.md
-zip: release/v1.12/cbm-gui-standard-v1.12.zip
-md5: 76e1bfebd82f3519c2b028a5d08e387d
+tag: v1.2
+title: Chris Kewl CBM Text-Based GUI Standard v1.2
+commit: b8a8fea5ff1b34d54b8ce34dbae51b3d42757663
+notes: release/v1.2/notes.md
+file: fd071b40d1adef0c8a648998db53092f release/v1.2/cbm-gui-standard-v1.2.pdf
+file: d2d0d72e239a138629b9be2b9eba479f release/v1.2/gui-demo-v1.2-softiec.zip
+file: ea4937dd41f21563a5df26d3c8f40eaf release/v1.2/gui-demo-v1.2-iec.zip
+file: 057244f4110cf54c706dc55281dfbd0a release/v1.2/gui-demo-v1.2.d81
+file: d16c46cd5c36fd72a531c9b09f868c7f release/v1.2/gui-demo-v1.2.d64
+file: 9c3e2418c3f02c7172f6ea4c63768894 release/v1.2/gui-demo-v1.2-source.zip
 prerelease: no
