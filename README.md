@@ -1,6 +1,6 @@
 # Chris Kewl CBM Text-Based GUI Standard
 
-**Version 1.11**, by Chris Kewl. More at [chriskewl.com](https://chriskewl.com).
+**Version 1.12**, by Chris Kewl. More at [chriskewl.com](https://chriskewl.com).
 
 One set of rules for how my Commodore text-screen programs look, read and behave, so once you know one of
 them, you know them all. It covers the 40 x 25 screen: where things go, what each color means, what each key
@@ -51,6 +51,8 @@ GUI Demo only demonstrates. Its settings, songs, boards and folders are made up,
 | A long list, with its bars in the border | Settings |
 | ![The color picker](images/color-picker.png) | ![Test Joystick](images/test-joystick.png) |
 | A dialog box: everything behind it dims | Test Joystick, for 1, 2 or 3 buttons |
+| ![Remove Favorite](images/remove-favorite.png) | ![Help](images/help.png) |
+| Removing a favorite asks first | Help: the page keys are on the key bar |
 
 ## Some of the ideas
 

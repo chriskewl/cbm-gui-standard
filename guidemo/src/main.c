@@ -34,6 +34,7 @@ static const mitem items[] = {
 #define NITEMS (sizeof(items) / sizeof(items[0]))
 static const char *const mainkeys[8] = { "Show", "Random", "Config", "Help", "Drive", "Favs", "About", "Quit" };
 static u8 drive = 1;
+u8 favs[32], nfavs;
 
 static void m_item(u8 i, u8 hl)
 {
@@ -47,7 +48,7 @@ static void m_draw(u8 sel)
 {
     u8 i;
     newscreen("Demo Menu");
-    keybar((const char **)mainkeys, 0x20);   /* F4 Favs: nothing to show, so dark gray */
+    keybar((const char **)mainkeys, nfavs ? 0 : 0x20);   /* F4 Favs: dark gray with nothing to show */
     for (i = 0; i < NITEMS; ++i) m_item(i, i == sel);
     put(13, 1, "Light blue opens a screen. The rest", DKGRAY);
     put(14, 1, "open a dialog box over this one.", DKGRAY);
@@ -75,9 +76,14 @@ static u8 run(u8 i)
     switch (i) {
     case 0: config(); return 1;
     case 1:
+        if (!nfavs) { msg(R_WARN, "No Favorites Yet"); break; }
         two[0] = "Clear"; two[1] = "Keep";
-        if (dialog(WHITE, "Clear Favorites", "Clear all 12 favorites?", "They can't be brought back.", 0, 2, two, 1) == 0)
-            msg(R_DONE, "Cleared: 12 Favorites");
+        strcpy(b, "Clear all "); strcat(b, utoa_(nfavs)); strcat(b, " favorites?");
+        if (dialog(WHITE, "Clear Favorites", b, "They can't be brought back.", 0, 2, two, 1) == 0) {
+            memset(favs, 0, 32); nfavs = 0;
+            keybar((const char **)mainkeys, 0x20);
+            msg(R_DONE, "Cleared: Favorites");
+        }
         break;
     case 2:
         three[0] = "Save"; three[1] = "Discard"; three[2] = "Cancel";
@@ -183,7 +189,10 @@ void mainmenu(void)
             if (n != 255 && n != drive) { char b[24]; drive = n; strcpy(b, "Picked: Drive "); strcat(b, drives[n]); msg(R_DONE, b); }
             continue;
         }
-        else if (k == K_F4) { msg(R_WARN, "No Favorites Yet"); continue; }
+        else if (k == K_F4) {
+            if (!nfavs) { msg(R_WARN, "No Favorites Yet"); continue; }
+            ll_favs = 1; longlist(); ll_favs = 0; m_draw(sel); continue;
+        }
         else if ((k >= 0x41 && k <= 0x5A) || (k >= 0xC1 && k <= 0xDA)) {
             k = (k >= 0xC1) ? k - 0x80 : k;
             for (i = 1; i <= NITEMS; ++i) if ((items[(sel + i) % NITEMS].name[0] & 0xDF) == k) break;
@@ -214,6 +223,7 @@ int main(void)
     POKE(0xD011, PEEK(0xD011) | 0x10);
     srand(PEEK(0xD012) | (PEEK(0xA2) << 8));
     settings_init();
+    while (nfavs < 12) { favs[nfavs] = 0x08; ++nfavs; }     /* the demo starts with 12 */
     mainmenu();
     return 0;
 }

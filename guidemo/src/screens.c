@@ -26,7 +26,7 @@ static const char *const help1[] = {
     "F1", "Show the Demo",
     "F3", "A Random Demo",
     "F2", "Pick a Drive",
-    "F4", "Favs (Off: Gray)",
+    "F4", "Favorites",
     "F5", "Config",
     "F6", "About",
     "F7", "Help",
@@ -34,16 +34,16 @@ static const char *const help1[] = {
     "Letters", "Jump by Name",
     0 };
 static const char *const help2[] = {
-    "Inner Screens", 0,
-    "\x06 or RUN/STOP", "Back",
+    "Config", 0,
     "Cursor Up/Down", "Pick a Setting",
     "Left/Right", "Change It",
     "RETURN", "Change or Open It",
     "Digits", "Type a Number",
     "+ and -", "Next/Last Group",
     "F1", "Save Settings",
-    "F5", "Back (Config)",
-    "F7", "Help, Here Too",
+    "F3", "Undo This One",
+    "F5", "Back",
+    "\x06 or RUN/STOP", "Back",
     0 };
 static const char *const help3[] = {
     "Dialog Boxes", 0,
@@ -60,15 +60,15 @@ static const char *const help3[] = {
     0 };
 static const char *const *const helps[3] = { help1, help2, help3 };
 
-void help(void)
+void help_at(u8 p)
 {
     static const char *const hk[8] = { 0, 0, 0, "Back", 0, 0, 0, 0 };
-    u8 p = 0, r, k;
+    u8 r, k;
     const char *const *h;
     char b[10];
     for (;;) {
         newscreen("Help");
-        keybar((const char **)hk, 0);
+        keybar((const char **)hk, 0); pagekeys(p, 2);
         h = helps[p];
         put(3, 1, h[0], WHITE);
         h += 2; r = 5;
@@ -77,8 +77,7 @@ void help(void)
             else put(r, 1, h[0], WHITE);
             h += 2; ++r;
         }
-        strcpy(b, "Help "); strcat(b, utoa_(p + 1)); strcat(b, "/3");
-        put(21, 1, "+ and - or left/right turn the page.", DKGRAY);
+        strcpy(b, "Page "); strcat(b, utoa_(p + 1)); strcat(b, "/3");
         sect_set(0, b, 0); section();
         for (;;) {
             k = getkey();
@@ -99,12 +98,12 @@ static void arow(u8 r, const char *l, const char *v)
 
 void about(void)
 {
-    static const char *const ak[8] = { 0, 0, 0, "Help", 0, 0, "Back", "Quit" };
+    static const char *const ak[8] = { 0, 0, 0, 0, 0, 0, "Back", 0 };
     char b[30];
     u8 k, p = 0;
     for (;;) {
         newscreen("About");
-        keybar((const char **)ak, 0);
+        keybar((const char **)ak, 0); pagekeys(p, 1);
         if (p == 0) {
             put(3, 1, "This Program", WHITE);
             arow(4, "Program", "GUI Demo");
@@ -140,13 +139,10 @@ void about(void)
             arow(14, "Built With", "cc65");
             arow(15, "Model", "SIDAmp");
         }
-        put(21, 1, "+ and - or left/right turn the page.", DKGRAY);
-        sect_set("About", 0, p ? "Page 2/2" : "Page 1/2"); section();
+        sect_set(0, p ? "Page 2/2" : "Page 1/2", 0); section();
         for (;;) {
             k = getkey();
             if (k == K_F6 || k == K_BACK || k == K_STOP) { sound(S_BACK); return; }
-            if (k == K_F7) { help(); break; }
-            if (k == K_F8) { quit(); continue; }
             if (((k == '+' || k == K_RIGHT) && !p) || ((k == '-' || k == K_LEFT) && p)) { p ^= 1; sound(S_MOVE); break; }
         }
     }

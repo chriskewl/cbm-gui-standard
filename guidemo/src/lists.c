@@ -14,7 +14,10 @@ extern const char **cur_keys;
 /* ---------------- Long List: 3 or 2 columns, with Scroll Bar / A-Z Index / None ----------------
    18 rows, a blank one, then the whole name of the lit song on the hint line */
 #define LL_ROWS 18
-static u8 favs[32];
+u8 ll_favs;
+static u8 fmap[64], LL_n;           /* the favorites view: which songs, how many rows */
+#define SG(i) (ll_favs ? fmap[i] : (i))
+#define ISFAV(s) ((favs[(s) >> 3] >> ((s) & 7)) & 1)
 static char findb[12];
 static const char *const edgename[4] = { "Scroll Bar", "A-Z Index", "No Edge", "In Border" };
 #define LL_BORDER (listedge == 3)
@@ -52,17 +55,18 @@ static void detail(const char *name, const char *fact)
 
 static void ll_item(u8 i, u8 hl)
 {
-    u8 j = i - LL_page * LL_per, r = 2 + j / LL_cols, c = j % LL_cols, w = 12, col = LTGRAY, fav = (favs[i >> 3] >> (i & 7)) & 1;
+    u8 j = i - LL_page * LL_per, r = 2 + j / LL_cols, c = j % LL_cols, w = 12, col = LTGRAY, g = SG(i);
     /* the names run up to the edge column: 18 and 19, or 12 each. With the bars in the border
        that column is theirs too: 19 each, or 12, 12 and 13 */
     if (LL_cols == 2) { w = LL_BORDER ? 19 : 18 + c; c = c ? (LL_BORDER ? 21 : 20) : 1; }
     else { if (LL_BORDER && c == 2) ++w; c = 1 + c * 13; }
-    if (hl) { col = CYAN | REV; fill(r, c, w, 0x20, col); detail(songs[i], songtime(i)); }
-    --w;
-    putcut(r, c, songs[i], col, fav ? w : w + 1);
-    if (fav) putch(r, c + w, SC_HEART, hl ? col : RED);
+    if (hl) { col = CYAN | REV; fill(r, c, w, 0x20, col); detail(songs[g], songtime(g)); }
+    putcut(r, c, songs[g], col, w);
+    /* a favorite's heart is in the blank column before the name; no hearts where every row is one */
+    putch(r, c - 1, !ll_favs && ISFAV(g) ? SC_HEART : 0x20, RED);
 }
 
+#pragma code-name (push, "CODE")      /* this one is in main memory: the part is full */
 /* both bars into the border's sprites: the scroll bar beside the list, down to the last song, the letters
    beside the whole screen, so 25 fit */
 static void ll_border(void)
@@ -70,8 +74,8 @@ static void ll_border(void)
     static u8 g[8];
     u8 r, y, l, last = 0, n = 0, i, th, tp;
     u8 p0 = LL_page * LL_per, p1 = p0 + LL_per - 1;
-    u8 total = (nsongs + LL_cols - 1) / LL_cols, top = LL_page * LL_ROWS;
-    if (p1 >= nsongs) p1 = nsongs - 1;
+    u8 total = (LL_n + LL_cols - 1) / LL_cols, top = LL_page * LL_ROWS;
+    if (p1 >= LL_n) p1 = LL_n - 1;
     th = (LL_ROWS * LL_ROWS + total / 2) / total; if (th > LL_ROWS) th = LL_ROWS;
     tp = top + LL_ROWS >= total ? LL_ROWS - th : ((u16)(LL_ROWS - th) * top + (total - LL_ROWS) / 2) / (total - LL_ROWS);
     bb_col(0);
@@ -81,41 +85,42 @@ static void ll_border(void)
         bb_bar[r] = i ? LTGRAY : MDGRAY;
         for (y = 0; y < 8; ++y) bb_put(l >= LL_ROWS ? 0 : (i ? 0xFF : (y & 1 ? 0xAA : 0x55)));
     }
-    for (i = 0; i < nsongs; ++i) if (songs[i][0] != last) { last = songs[i][0]; ++n; }
+    for (i = 0; i < LL_n; ++i) if (songs[SG(i)][0] != last) { last = songs[SG(i)][0]; ++n; }
     tp = n <= 20 ? 2 : (n >= 25 ? 0 : (25 - n) / 2);
     bb_col(1);
     last = i = 0;
     for (r = 0; r < 25; ++r) {
         memset(g, 0, 8);
         if (r >= tp) {
-            while (i < nsongs && songs[i][0] == last) ++i;
-            if (i < nsongs) {
-                last = songs[i][0];
+            while (i < LL_n && songs[SG(i)][0] == last) ++i;
+            if (i < LL_n) {
+                last = songs[SG(i)][0];
                 hiread(g, (void *)(0xE800 + (u16)sc(last) * 8), 8);
-                bb_let[r] = (last >= songs[p0][0] && last <= songs[p1][0]) ? LTBLUE : DKGRAY;
+                bb_let[r] = (last >= songs[SG(p0)][0] && last <= songs[SG(p1)][0]) ? LTBLUE : DKGRAY;
             }
         }
         for (y = 0; y < 8; ++y) bb_put(g[y]);
     }
 }
+#pragma code-name (pop)
 
-static void ll_edge(u8 sel)
+static void ll_edge(void)
 {
     u8 r, i, l, last = 0, n = 0, skip = 0;
     if (LL_BORDER) { ll_border(); return; }
     for (r = 2; r < 2 + LL_ROWS; ++r) putch(r, 39, 0x20, BLACK);
-    if (listedge == 0) scrollbar(39, 2, LL_ROWS, (nsongs + LL_cols - 1) / LL_cols, LL_ROWS, LL_page * LL_ROWS);
+    if (listedge == 0) scrollbar(39, 2, LL_ROWS, (LL_n + LL_cols - 1) / LL_cols, LL_ROWS, LL_page * LL_ROWS);
     else if (listedge == 1) {
         /* every letter on this page is white, like SIDAmp; the list is sorted */
         u8 p0 = LL_page * LL_per, p1 = p0 + LL_per - 1, lo, hi;
-        if (p1 >= nsongs) p1 = nsongs - 1;
-        lo = songs[p0][0]; hi = songs[p1][0];
+        if (p1 >= LL_n) p1 = LL_n - 1;
+        lo = songs[SG(p0)][0]; hi = songs[SG(p1)][0];
         /* more letters than rows: leave off the first ones once this page is past them */
-        for (i = 0; i <= p1; ++i) { l = songs[i][0]; if (l != last) { last = l; ++n; } }
+        for (i = 0; i <= p1; ++i) { l = songs[SG(i)][0]; if (l != last) { last = l; ++n; } }
         if (n > LL_ROWS) skip = n - LL_ROWS;
         last = n = 0;
-        for (i = 0; i < nsongs && n < LL_ROWS; ++i) {
-            l = songs[i][0];
+        for (i = 0; i < LL_n && n < LL_ROWS; ++i) {
+            l = songs[SG(i)][0];
             if (l == last) continue;
             last = l;
             if (skip) { --skip; continue; }
@@ -132,9 +137,9 @@ static void ll_page(u8 sel)
     u8 i, e;
     clrrows(2, 21);
     i = LL_page * LL_per;
-    e = i + LL_per; if (e > nsongs) e = nsongs;
+    e = i + LL_per; if (e > LL_n) e = LL_n;
     for (; i < e; ++i) ll_item(i, i == sel);
-    ll_edge(sel);
+    ll_edge();
     strcpy(pgb, "Page "); strcat(pgb, utoa_(LL_page + 1)); strcat(pgb, "/"); strcat(pgb, utoa_(LL_pages));
     sect_set(findb[0] ? findb : 0, edgename[listedge], pgb);
     section();
@@ -158,14 +163,15 @@ static char playb[40];
 #pragma bss-name (pop)
 static void ll_play(u8 i)
 {
-    strcpy(playb, "Playing: "); strcat(playb, songs[i]);
+    strcpy(playb, "Playing: "); strcat(playb, songs[SG(i)]);
     msg(R_DONE, playb);
 }
 
 void o_longlist(void)
 {
-    static const char *const lk[8] = { "Play", "Random", "Config", "Help", "Layout", "Edge", "About", "Quit" };
-    u8 sel = 0, k, n, i, fl = 0, fc, typing;
+    static const char *lk[8] = { "Play", "Random", "Config", "Help", "Layout", 0, "About", "Quit" };
+    static const char *rk[2] = { "Remove", "Keep" };
+    u8 sel = 0, k, n, i, fl = 0, fc, typing, said = 0;
     char fb[12];
     findb[0] = 0; fb[0] = 0;
 redraw:
@@ -173,9 +179,13 @@ redraw:
     if (k) set_listedge(0);
     LL_cols = S.listcols ? 2 : 3;
     LL_per = LL_cols * LL_ROWS;
-    LL_pages = (nsongs + LL_per - 1) / LL_per;
-    newscreen("Playlist: /CGSC");
-    keybar((const char **)lk, 0);
+    LL_n = nsongs;
+    if (ll_favs) for (LL_n = i = 0; i < nsongs; ++i) if (ISFAV(i) && LL_n < 64) fmap[LL_n++] = i;
+    if (sel >= LL_n) sel = LL_n - 1;
+    lk[5] = ll_favs ? "List" : "Favs";
+    LL_pages = (LL_n + LL_per - 1) / LL_per;
+    newscreen(ll_favs ? "Playlist: Favorites" : "Playlist: /CGSC");
+    keybar(lk, nfavs ? 0 : 0x20);
     LL_page = sel / LL_per;
     ll_page(sel);
     if (LL_BORDER) {
@@ -189,6 +199,7 @@ redraw:
         bb_start();
     } else bb_off();
     if (k) msg(R_WARN, "The Border Bars Need the Turbo");
+    if (said) { said = 0; msg(R_DONE, playb); }
     for (;;) {
         k = getkey();
         n = sel; fc = 0;
@@ -200,21 +211,36 @@ redraw:
         if (k == K_F6) { bb_off(); about(); goto redraw; }
         if (k == K_F8) { quit(); continue; }
         if (k == K_F2) { S.listcols ^= 1; sound(S_PRESS); goto redraw; }
-        if (k == K_F4) {
-            set_listedge((listedge + 1) % (BB_CAN ? 4 : 3)); sound(S_PRESS);
+        if (k == K_F4) {                 /* the favorites, or the whole list again: the same song stays lit */
+            if (!nfavs) { msg(R_WARN, "No Favorites Yet"); continue; }
+            sound(S_PRESS);
+            if (ll_favs) sel = fmap[sel];
+            else { for (n = i = 0; i < sel; ++i) if (ISFAV(i)) ++n; sel = n; }
+            ll_favs ^= 1;
             goto redraw;
         }
         if (k == K_RET || k == K_F1) { sound(S_PRESS); ll_play(sel); }
-        else if (k == K_F3) { n = rand() % nsongs; sound(S_PRESS); ll_play(n); }
-        else if (k == K_DOWN) { if (sel + LL_cols < nsongs) n = sel + LL_cols; }
+        else if (k == K_F3) { n = rand() % LL_n; sound(S_PRESS); ll_play(n); }
+        else if (k == K_DOWN) { if (sel + LL_cols < LL_n) n = sel + LL_cols; }
         else if (k == K_UP) { if (sel >= LL_cols) n = sel - LL_cols; }
-        else if (k == K_RIGHT) { if (sel + 1 < nsongs) n = sel + 1; }
+        else if (k == K_RIGHT) { if (sel + 1 < LL_n) n = sel + 1; }
         else if (k == K_LEFT) { if (sel) n = sel - 1; }
-        else if (k == '+') { n = sel + LL_per < nsongs ? sel + LL_per : nsongs - 1; }
+        else if (k == '+') { n = sel + LL_per < LL_n ? sel + LL_per : LL_n - 1; }
         else if (k == '-') { n = sel >= LL_per ? sel - LL_per : 0; }
         else if (k == '*') {
-            favs[sel >> 3] ^= 1 << (sel & 7); ll_item(sel, 1);
-            strcpy(playb, (favs[sel >> 3] >> (sel & 7)) & 1 ? "Favorited: " : "Unfavorited: "); strcat(playb, songs[sel]); msg(R_DONE, playb);
+            i = SG(sel);
+            if (ISFAV(i)) {
+                if (S.askfav && dialog(WHITE, "Remove Favorite", songs[i], " ", "Are you sure you wish to remove this from Favorites?", 2, rk, 1)) continue;
+                strcpy(playb, "Removed: "); --nfavs;
+            } else { strcpy(playb, "Favorited: "); ++nfavs; }
+            favs[i >> 3] ^= 1 << (i & 7);
+            strcat(playb, songs[i]);
+            if (ll_favs) {               /* it leaves this view; the last one takes the view with it */
+                if (!nfavs) { ll_favs = 0; sel = i; }
+                said = 1; goto redraw;
+            }
+            ll_item(sel, 1); keybar(lk, nfavs ? 0 : 0x20);
+            msg(R_DONE, playb);
         } else if (typing) {
             /* typing searches: jump to the first match, the text on the status bar */
             if (k == K_DEL) --fl;
@@ -222,8 +248,8 @@ redraw:
             fb[fl] = 0; fc = 1;
             if (fl) {
                 strcpy(findb, "Find: "); strcat(findb, fb);
-                for (i = 0; i < nsongs; ++i) if (ncase(songs[i], fb, fl)) break;
-                if (i == nsongs) { sect_set(findb, edgename[listedge], pgb); msg(R_WARN, "Nothing Found"); continue; }
+                for (i = 0; i < LL_n; ++i) if (ncase(songs[SG(i)], fb, fl)) break;
+                if (i == LL_n) { sect_set(findb, edgename[listedge], pgb); msg(R_WARN, "Nothing Found"); continue; }
                 n = i;
             } else findb[0] = 0;
         }

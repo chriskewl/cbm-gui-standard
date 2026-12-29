@@ -9,12 +9,12 @@ u8 F_labc = 3, F_valc = 20, F_valw = 18, F_typed, form_dirty;
 
 settings S = {
     1, 0, 0, 0, 0, 0, 0, 0, 1, 0,
-    0, 1, 2, 1, 1, 1, 0, YELLOW, 0, 1,
+    0, 1, 2, 1, 1, 1, 0, YELLOW, 0, 1, 1,
     2, 7, 180, 6502, 2,
     "Cottonwood BBS", "cottonwood.servebbs.com", "demo1234", "/Usb1/CGSC/",
     { 'P', 'N', 'B', '*' }
 };
-typedef u8 snap_fits[1 - (sizeof(settings) > 241) * 2];   /* AT_ADDBBS - AT_SNAP */
+typedef u8 snap_fits[1 - (sizeof(settings) > 242) * 2];   /* AT_ADDBBS - AT_SNAP */
 
 u8 fast, listedge, timestyle, hour24 = 9, minute = 5;
 char *music_folder = S.folder;

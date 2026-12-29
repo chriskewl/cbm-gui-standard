@@ -109,6 +109,9 @@ static const frow crow[] = {
     { F_NUM, "Volume", &S.volume, 0, 1, 10, 1, "Left and right: 1 to 10. Or type it.", 0 },
     { F_NUM, "Song Time", &S.songtime, 0, 30, 600, 30, "Left and right: 0:30 to 10:00.", 2 },
 
+    { F_HEAD, "Favorites" },
+    { F_CHK, "Ask to Remove", &S.askfav, 0, 0, 0, 0, "Ask before * removes a favorite." },
+
     { F_HEAD, "Connection" },
     { F_TEXT, "Name", S.name, 0, 0, 40, 0, "Just type. Up to 40 characters." },
     { F_TEXT, "Host", S.host, 0, 0, 80, 0, "Just type. Up to 80 characters." },
@@ -162,7 +165,7 @@ static const frow crow[] = {
 };
 #define NROWS (sizeof(crow) / sizeof(crow[0]))
 static u8 gfirst[8], gcount[8], ngroups;
-static const char *const cfgkeys[8] = { "Save", "Undo", "Back", "Help", 0, 0, "About", "Quit" };
+static const char *const cfgkeys[8] = { "Save", "Undo", "Back", "Help", 0, 0, 0, 0 }   /* About and Quit belong to the main screens */;
 
 /* ---- changed settings: a yellow * beside them, F3 Undo puts one back ---- */
 static u16 soff(const frow *f) { return (u8 *)f->val - (u8 *)&S; }
@@ -307,9 +310,7 @@ redraw:
             msg(R_DONE, "Put Back");
             continue;
         }
-        if (k == K_F7) { help(); goto redraw; }
-        if (k == K_F6) { about(); goto redraw; }
-        if (k == K_F8) { quit(); continue; }
+        if (k == K_F7) { help_at(1); goto redraw; }
         if (k == K_F5 || k == K_BACK || k == K_STOP) {
             if (any_changed()) {
                 n = dialog(WHITE, "Unsaved Changes", "Save your changes?", "Discard puts them back.", 0, 3, lab3, 2);

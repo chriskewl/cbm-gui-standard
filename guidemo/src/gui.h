@@ -9,14 +9,14 @@ typedef signed char s8;
 #define SCR ((u8*)0xE000)   /* under the KERNAL ROM: write freely, read with hiread() */
 #define COLR ((u8*)0xD800)
 /* work memory: the dialog boxes keep what's behind them at its start */
-#define WORK_SIZE 2847
+#define WORK_SIZE 2848
 extern u8 workmem[WORK_SIZE];
 #define savescr (workmem)
 #define savecol (workmem + 1000)
 #define AT_BBS   2000               /* lists.c: the boards, 12 * 31 */
-#define AT_SNAP  2372               /* set.h: Config's copy for Undo, 241 */
-#define AT_ADDBBS 2613              /* lists.c: the Add BBS fields, 154 */
-#define AT_OVS   2767               /* ovl.c: texts handed to another part, 80 */
+#define AT_SNAP  2372               /* set.h: Config's copy for Undo, 242 */
+#define AT_ADDBBS 2614              /* lists.c: the Add BBS fields, 154 */
+#define AT_OVS   2768               /* ovl.c: texts handed to another part, 80 */
 #define PEEK(a) (*(volatile u8*)(a))
 #define POKE(a,v) (*(volatile u8*)(a)=(v))
 
@@ -129,6 +129,7 @@ void msg(u8 role, const char *t);
 void msg_clear(void);
 void msg_silent(u8 role, const char *t);
 void keybar(const char **labels, u8 graymask);   /* labels[8]: F1 F3 F5 F7 F2 F4 F6 F8 */
+void pagekeys(u8 p, u8 last);   /* - Prev and + Next on row 23, gray when there's nowhere to go */
 void keyflow(const char **row23, const char **row24, u8 capcol); /* cap,label pairs, NULL ends */
 void dim(void);
 void undim(void);
@@ -242,10 +243,13 @@ const char *numtext(const frow *f);
 
 /* ---- screens.c ---- */
 void mainmenu(void);
-void help(void);
+void help_at(u8 p);     /* 0: the main screen's page, 1: Config's */
+#define help() help_at(0)
 void about(void);
 void quit(void);
 void longlist(void);
+extern u8 ll_favs;      /* Long List opens on: 1 = favorites */
+extern u8 favs[32], nfavs;
 u8 folderpick(char *path, const char *t);
 void bbslist(void);
 void crash(void);

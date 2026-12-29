@@ -1,6 +1,6 @@
 # Chris Kewl CBM Text-Based GUI Standard
 
-**Version 1.11**, December 28, 2026, by [Chris Kewl](https://chriskewl.com)
+**Version 1.12**, December 28, 2026, by [Chris Kewl](https://chriskewl.com)
 
 ## Purpose and scope
 
@@ -48,7 +48,7 @@ Pick the layout from what’s on the screen, not from the program. SIDAmp’s sc
 | --- | --- | --- | --- |
 | Items to pick from (files, songs, folders, entries) | **Pick list** | Playlist | Names in 3 columns of 12 characters, or 2 columns (18 and 19) when names run long; the program picks, or offers it as a Config setting (List Columns). Names are colored by kind (item, place to go into, the way back). A reversed cursor bar marks the selection. Optional index down column 39 (A-Z). Pages with + / -, find by typing, the position on the status bar (Page 1/8). |
 | Settings to change | **Options** | Config | Settings in groups: each group’s heading in white, its settings indented under it, values in one column. The selected setting’s name turns white and its value gets the cyan bar (see Settings rows). One hint line under the list explains it; the status bar names its group (Terminal Defaults). A long list scrolls, with a scroll bar in column 39. Model: StrikeTerm Ultimate’s Config. |
-| Text to read (help, about, credits, info) | **Pages** | Help, About | A heading, then lines of text or key-and-meaning pairs. + and - or cursor left and right turn the page; the page number is on the status bar (Page 1/4). |
+| Text to read (help, about, credits, info) | **Pages** | Help, About | A heading, then lines of text or key-and-meaning pairs. + and - or cursor left and right turn the page, with both keys on the key bar; the page number is on the status bar (Page 1/4). |
 | Something happening now (playing, loading, connected) | **Live view** | Now Playing | The thing itself up top (title, author, details), then its progress (time, a bar), then what’s before and after it. Updates in place without redrawing the screen. |
 | A question or a problem | **Message box** | The quit and error boxes | A dialog box in the middle of the screen; the rest of the screen dims until it closes. See Dialog boxes. |
 
@@ -330,11 +330,18 @@ F5, F6, F7 and F8 must mean Config, About, Help and Quit on every main screen.
 2. **The key that opens a screen closes it.** F5 opens and closes Config; F7 opens and closes Help. So F7 means Help everywhere, inside Config too.
 3. **Cursor keys do the moving.** Up/down picks an item; left/right steps a number. RETURN opens a drop-down, flips a checkbox or steps a number forward.
 
-An inner screen’s key bar shows only what that screen adds. Config, for example:
+An inner screen’s key bar shows only what that screen adds. About and Quit belong to the main screens, so they are never on an inner screen’s key bar, and F6 and F8 do nothing there (except F6 closing About). Help stays where it helps with that screen: F7 in Config opens Help at the Config page. Config, for example:
 
 ```text
- F1 Save   F3 Undo   F5 Back   F7 Help   <- BACK
- CRSR U/D SETTING    CRSR L/R CHANGE
+ F1 Save   F3 Undo   F5 Back   F7 Help
+```
+
+**Back is on the key bar once**, on the key that opened the screen. <- and RUN/STOP always work too, and Help lists them.
+
+**Screens with pages** (Help, About, Thanks, Testers) put the page keys on the key bar’s top row: **- Prev** first (column 1), **+ Next** beside it (column 11). A key with nowhere to go is dark gray, key and label: Prev on the first page, Next on the last. The hint line stays free.
+
+```text
+ -  Prev   +  Next             F7 Back
 ```
 
 **Other keys**
@@ -343,7 +350,7 @@ An inner screen’s key bar shows only what that screen adds. Config, for exampl
 - **Letters and digits** in a list jump to the first match as you type (a FIND: bar shows the text). DEL takes a letter back.
 - **+ and -** turn pages in a long list, and in Help and About (where left and right do too).
 - **H** shows help on screens where letters have jobs (Now Playing).
-- **\*** marks or unmarks a favorite.
+- **\*** marks or unmarks a favorite (see Favorites).
 - **C= + a key** is for less common jobs (SIDAmp: C= HOME sets the Music Folder).
 - **RUN/STOP** cancels what’s going on (a long read, a wait), and is Back on an inner screen. It never quits the program.
 - **RESTORE** does nothing, so a stray press can’t crash or exit. A program that switches the KERNAL out sets the NMI vector in the RAM underneath too ($FFFA), not just $0318, or RESTORE can still crash it at that moment.
@@ -391,11 +398,21 @@ One shared module, the same in every program that uses it, lets a controller do 
 Every program has these six screens, built the same way.
 
 1. **Pre-loader (the boot screen).** Linux style, because it makes problems easy to spot: the logo, name and version in a fixed area at the top, then one line per step as it happens (LOADED MAIN.OBJ, REU: 16 MB, DRIVE 11: SOFTWARE IEC), each marked OK (green), WARN (yellow) or FAILED (red), with a spinner while it works. A step that fails stops cleanly with its line on screen, never a blank screen. Only the logo may be centered; the step lines start at the left edge. Under the logo, a build line: version, build number and build date and time (V1.0 R1 BUILD 214 2026-12-21 10:58), so a report or screenshot shows exactly which build it came from.
-2. **Help (F7).** Numbered pages of key lists: the key on the left, what it does on the right, in Title Case. The page number shows on the status bar (Page 1/4). + and - or cursor left and right turn the page, and the hint line says so. Help and About pages never hold settings or choices, so left and right are always free to page; F7, <- or RUN/STOP closes Help.
+2. **Help (F7).** Numbered pages of key lists: the key on the left, what it does on the right, in Title Case. The page number shows on the status bar (Page 1/4). + and - or cursor left and right turn the page, and the key bar shows - Prev and + Next. Help and About pages never hold settings or choices, so left and right are always free to page; F7, <- or RUN/STOP closes Help.
 3. **Config (F5).** The Options layout: settings in groups, the current one’s value in the cyan bar, a hint line under the list. Cursor up/down picks a setting; RETURN opens or flips it, and left/right steps a number. F1 saves and stays (Saved: Settings, as a Done item); F5, <- or RUN/STOP leaves, asking first (a Confirm dialog box) if something changed. A setting that only works after a restart says so. A changed setting shows a yellow \* to its left until it is saved or put back. F3 Undo puts the highlighted setting back to its saved value; F3 is grayed out when that setting hasn’t changed.
 4. **About (F6).** The program, its version, “by Chris Kewl” and chriskewl.com, and the same build line as the pre-loader (version, build number, date and time), then pages for Thanks and Testers. Pages turn as in Help.
 5. **Messages.** Short messages go on the status bar as an Alert, Warn or Done item (see Bars and status messages). Anything longer, any question and any error gets a dialog box (see Dialog boxes).
 6. **Screensaver.** Every program that can sit idle has one. The program’s logo is the first choice and the default, and it starts after 2 minutes by default; both are Config settings. Any key or joystick move ends it and brings the screen back exactly as it was.
+
+### Favorites
+
+Every program with favorites handles them the same way.
+
+- **\*** on an item adds it at once, with no question, and says so on the status bar (Favorited: After All).
+- **\*** on a favorite asks first, in every list: a Confirm dialog box titled “Remove Favorite”, the item’s name in white, a blank row, “Are you sure you wish to remove this from Favorites?” in light gray, then Remove / Keep with the highlight on Keep. Afterward the status bar says Removed: After All.
+- **The setting:** “Ask to Remove”, a checkbox in Config’s Favorites group, on by default. Its hint: “Ask before \* removes a favorite.” With it off, \* removes at once.
+- **The full list** marks each favorite with a red heart in the blank column before its name. F4 says Favs, dark gray when there are none.
+- **The favorites view** (F4) is titled with the list’s name, then Favorites: “Playlist: Favorites”, “Games: Favorites”. It has no hearts, because everything in it is a favorite, and F4 says List. The same item stays selected going in and out when it is in both. Removing the last favorite goes back to the full list.
 
 ### Screens with their own job
 

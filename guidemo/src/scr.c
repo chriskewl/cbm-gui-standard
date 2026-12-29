@@ -249,6 +249,17 @@ void keybar(const char **labels, u8 graymask)
     }
 }
 
+void pagekeys(u8 p, u8 last)
+{
+    static const char *const pk[2] = { "-", "+" }, *const pl[2] = { "Prev", "Next" };
+    u8 i, on;
+    for (i = 0; i < 2; ++i) {
+        on = i ? p < last : p;
+        put(23, kcol[i], pk[i], (on ? CYAN : DKGRAY) | REV);
+        put(23, kcol[i] + 3, pl[i], on ? WHITE : DKGRAY);
+    }
+}
+
 void keyflow(const char **row23, const char **row24, u8 capcol)
 {
     u8 x, r;
