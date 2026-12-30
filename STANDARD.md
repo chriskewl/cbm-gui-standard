@@ -505,7 +505,7 @@ Settings live in one plain-text file a person can read and fix by hand.
 - **Missing or unknown lines** get the default, so an old INI still works with a new version and a broken one never stops the program.
 - **Saving** replaces the whole file: delete, then write. A save that fails says so on the status bar.
 - **Data kept per folder** uses the program’s name too (SIDAMP.FAV, SONGTIME), so files from different programs never collide.
-- **Program parts** loaded by the pre-loader, the main program included, are `.OBJ` files next to the program (MAIN.OBJ, HELP.OBJ). The pre-loader finds them in whatever folder the program started from. Each one ends with its build number, in public releases too, so a mix of old and new files is caught before it can crash.
+- **Program parts** loaded by the pre-loader, the main program included, are `.OBJ` files next to the program (MAIN.OBJ, HELP.OBJ). The pre-loader finds them in whatever folder the program started from. Each one ends with its build number, in public releases too, so a mix of old and new files is caught before it can crash. The pre-loader stops at the file that doesn’t belong: a public release says DOESN’T MATCH THIS RELEASE, a test build gives both build numbers, and both say COPY ALL THE FILES AGAIN.
 - **File names** stay within 16 characters, so they work on every drive, including the 1541.
 
 **Settings rows: one control for each kind**
