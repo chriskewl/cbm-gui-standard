@@ -1,6 +1,5 @@
-import os
 """Generates src/data.c: font, QR code, build info and the demo's lists."""
-import datetime, os
+import datetime, os, re
 import qrcode   # pip install qrcode
 from qrcode.util import QRData, MODE_8BIT_BYTE, MODE_ALPHA_NUM
 ck = open('ck.fnt', 'rb').read()[2:]
@@ -21,8 +20,11 @@ for rr in range(NC):
     for cc in range(NC):
         pat = tuple(1 if light(2 * rr + dy, 2 * cc + dx) else 0 for dy, dx in ((0, 0), (0, 1), (1, 0), (1, 1)))
         qrb.append(quad[pat])
-bn = int(open('build.txt').read()) + 1 if os.path.exists('build.txt') else 1
-open('build.txt', 'w').write(str(bn))
+# build.txt holds the version and the last build number ("1.2 112"). A new version starts again at build 1.
+ver = re.search(r'#define VERSION "(.*?)"', open('src/version.h').read())[1]
+last = open('build.txt').read().split() if os.path.exists('build.txt') else []
+bn = int(last[1]) + 1 if len(last) == 2 and last[0] == ver else 1
+open('build.txt', 'w').write('%s %d' % (ver, bn))
 now = datetime.datetime.now()
 songs = sorted(set("""After All|Against All Odds|Angel|Anytime|Armageddon|Axel F|Baby I Love You|Bad|Big Love|Billie Jean|Brilliant Disguise|Broken Wings|Be Still My Heart|Boys Of Summer|Careless Whisper|Celebration|Cherish|Christmas Wrapping|Close To Me|Crazy For You|Dancing Queen|Don't You Want Me|Drive|Easy Lover|Eternal Flame|Every Breath You Take|Eye Of The Tiger|Faith|Fame|Flashdance|Footloose|Forever Young|Free Fallin'|Get Here|Ghostbusters|Glory Of Love|Hands To Heaven|Heaven|Heart Of Glass|Hold On|Holding Back|Hungry Heart|I Will Survive|In The Air Tonight|Islands|Jessie's Girl|Jump|Just Like Heaven|Karma Chameleon|Kokomo|Kyrie|La Bamba|Lady In Red|Let It Be|Like A Prayer|Live To Tell|Lovesong|Maneater|Material Girl|Missing You|Money For Nothing|Mr. Roboto|Nikita|Nothing Compares|Never Gonna Give|Nine To Five|One More Night|Open Arms|Our House|Owner Of A Heart|Penny Lane|Physical|Pour Some Sugar|Purple Rain|Push It|Rio|Rock Me|Rosanna|Running Up|Sailing|Say You Say Me|Separate Ways|Shout|Sledgehammer|Smooth Operator|Somebody|Sussudio|Sweet Dreams|Take On Me|Tainted Love|Thriller|Time After Time|Total Eclipse Of The Heart (Long Version)|True|Tubular Bells|Under Pressure|Union Of Snake|Up Where We|Uptown Girl|Vienna|Video Killed|Vogue|Wake Me Up|Walk Like|Waterloo|West End Girls|What's Love|When Doves Cry|White Wedding|Wild Boys|With Or Without|Xanadu|You Spin Me|Young Turks|Your Love|Zoom""".split('|')), key=str.lower)
 artists = sorted("""00 Commodore64|A Brown|Anon Star Trek|Bach Inventions|Beatles Songs|Billy Joel|Chopin Etudes|DC Star|DC Star and CPR|DC Starr|Disney Themes|Eagles|Elton John|Fleetwood Mac|Games Music|Genesis|Holiday Songs|Journey|Ken Fuller|Led Zeppelin|Michael Jackson|Movie Themes|Queen|Rush|Startravlr|TV Themes|ABBA|Billy Idol|Bon Jovi|Cyndi Lauper|Dire Straits|Duran Duran|Erasure|Eurythmics|Foreigner|Heart|Huey Lewis|INXS|Madonna|Men At Work|Pet Shop Boys|Phil Collins|Police|Prince|Rick Astley|Roxette|Tears For Fears|The Cars|The Cure|Toto|U2|Van Halen|Yes|ZZ Top|Bruce Springsteen|Hall and Oates|Joe Jackson|Kenny Loggins|REO Speedwagon|Simple Minds|Talking Heads|Whitney Houston|Survivor""".split('|'), key=str.lower)

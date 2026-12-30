@@ -201,9 +201,9 @@ void o_about(void)
             put(3, 1, "This Program", WHITE);
             arow(5, "Program", "GUI Demo");
             arow(6, "Version", VERSION);
+            strcpy(b, utoa_(buildnum)); arow(7, "Build Number", b);
             strcpy(b, builddate); strcat(b, " "); strcat(b, buildtime);
-            arow(7, "Build", b);
-            strcpy(b, utoa_(buildnum)); arow(8, "Build Number", b);
+            arow(8, "Build Date", b);
             arow(9, "By", "Chris Kewl");
             put(11, 1, "This Machine", WHITE);
             arow(13, "Computer", has_uci ? "Ultimate (UCI On)" : "C64");

@@ -466,7 +466,7 @@ Every program has a PETSCII logo, the same one on the boot screen and in the Log
         [  OK  ] C64 ULTIMATE, PAL             <- row 6  the first step
 ```
 
-**The build line** is the date and time the program was built, the same on the boot screen, in About and in the Logo screensaver. A test build has its build number in front: `BUILD 214 2026-12-21 10:58`. A public release, release candidates included, leaves the number off this line: `2026-12-21 10:58`. One switch when building picks test or public. About always shows the build number, in public releases too, on a row of its own (Build Number), so a bug report can name the exact build.
+**The build line** is the date and time the program was built, the same on the boot screen, in About and in the Logo screensaver. A test build has its build number in front: `BUILD 214 2026-12-21 10:58`. A public release, release candidates included, leaves the number off this line: `2026-12-21 10:58`. One switch when building picks test or public. About always shows the build number, in public releases too, on a row of its own (Build Number), so a bug report can name the exact build. The build number starts at 1 for each new version (v1.3 Build 1) and goes up by one with every build.
 
 - **Size:** at most 8 columns by 5 rows, in columns 0-7 and rows 0-4.
 - **Why 8:** each step’s mark, `[  OK  ]`, is 8 columns wide too. Column 8 stays blank, and every word on the screen, beside the logo and in the steps under it, starts in **column 9**.
@@ -505,7 +505,7 @@ Settings live in one plain-text file a person can read and fix by hand.
 - **Missing or unknown lines** get the default, so an old INI still works with a new version and a broken one never stops the program.
 - **Saving** replaces the whole file: delete, then write. A save that fails says so on the status bar.
 - **Data kept per folder** uses the program’s name too (SIDAMP.FAV, SONGTIME), so files from different programs never collide.
-- **Program parts** loaded by the pre-loader, the main program included, are `.OBJ` files next to the program (MAIN.OBJ, HELP.OBJ). The pre-loader finds them in whatever folder the program started from. Each one ends with its build number, in public releases too, so a mix of old and new files is caught before it can crash. The pre-loader stops at the file that doesn’t belong: a public release says DOESN’T MATCH THIS RELEASE, a test build gives both build numbers, and both say COPY ALL THE FILES AGAIN.
+- **Program parts** loaded by the pre-loader, the main program included, are `.OBJ` files next to the program (MAIN.OBJ, HELP.OBJ). The pre-loader finds them in whatever folder the program started from. Each one ends with its version and build number, in public releases too, so a mix of old and new files is caught before it can crash. The pre-loader stops at the file that doesn’t belong: a public release says DOESN’T MATCH THIS RELEASE, a test build gives both build numbers, and both say COPY ALL THE FILES AGAIN.
 - **File names** stay within 16 characters, so they work on every drive, including the 1541.
 
 **Settings rows: one control for each kind**
@@ -620,7 +620,7 @@ The file the user starts is a small pre-loader. It looks at the machine first, a
 - **Goes missing while running** (a drive switched off, a stick pulled): a Warn in the status bar (“Drive 9 Not Answering”); the program keeps running and tries again next time. An Error dialog box only if the current job can’t go on.
 - Hardware is always checked before it’s used: never crash or hang because something isn’t there. Say what’s missing, never an internal error number.
 
-**About: This Program and This Machine.** One About page shows both, for bug reports: **This Program** (program, version, build date and time in ISO 24-hour, build number, by) and **This Machine** (computer, CPU speed, REU size, each SID’s address and chip, music and program drives, PAL / NTSC), with a dark gray note “Shown in crash and bug reports.”
+**About: This Program and This Machine.** One About page shows both, for bug reports: **This Program** (program, version, build number, build date and time in ISO 24-hour, by, in that order) and **This Machine** (computer, CPU speed, REU size, each SID’s address and chip, music and program drives, PAL / NTSC), with a dark gray note “Shown in crash and bug reports.”
 
 ## Releases and credits
 

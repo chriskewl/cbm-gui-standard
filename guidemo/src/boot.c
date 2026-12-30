@@ -412,7 +412,7 @@ static void locate(void)
     bline(B_OK, bb);
 }
 
-/* ---- loading. Every file ends with its build number, so a mix of old and new files is caught ---- */
+/* ---- loading. Every file ends with its version and build number, so a mix of old and new files is caught ---- */
 static u8 getfile(u8 n, u16 to)
 {
     if (!dosload) {
@@ -433,16 +433,16 @@ static u8 getfile(u8 n, u16 to)
 
 static void part(u8 n, u16 to)
 {
-    u8 ok, b;
+    u8 ok, b, v;
     strcpy(bb, "LOADING "); strcat(bb, fname[n]); strcat(bb, flabel[n]);
     if (n) busy(bb); else { bb[7 + 11] = 0; busy(bb); }           /* (the long label only fits once it's done) */
     ok = getfile(n, to);
     spin_off();
-    b = PEEK(kend - 1);
-    if (ok && b == BUILD) {
+    b = PEEK(kend - 1); v = PEEK(kend - 2) == VERTAG;            /* build numbers start again with each version */
+    if (ok && v && b == BUILD) {
         strcpy(bb, "LOADED "); strcat(bb, fname[n]); strcat(bb, n ? flabel[n] : (const char *)" (MAIN)");
         bline(B_OK, bb);
-        if (n) reu_xfer(to, n, kend - 1 - to, 0x90);
+        if (n) reu_xfer(to, n, kend - 2 - to, 0x90);
         return;
     }
     strcpy(bb, "LOADING "); strcat(bb, fname[n]);
@@ -451,7 +451,8 @@ static void part(u8 n, u16 to)
 #ifdef PUBLIC
         bnote("DOESN'T MATCH THIS RELEASE", WHITE);
 #else
-        strcpy(bb, "IT'S FROM BUILD "); addn(b); strcat(bb, ", NOT "); addn(BUILD);
+        if (v) { strcpy(bb, "IT'S FROM BUILD "); addn(b); strcat(bb, ", NOT "); addn(BUILD); }
+        else strcpy(bb, "DOESN'T MATCH THIS RELEASE");
         bnote(bb, WHITE);
 #endif
         bnote("COPY ALL THE FILES AGAIN", LTGRAY);
