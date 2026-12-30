@@ -3,6 +3,9 @@
 # GUIDEMO is the pre-loader (boot.c, loader.s, load.s; needs.h says what the program needs).
 # GDMAIN.OBJ is the main program, the other .OBJ files are its parts. Every .OBJ ends with the build number.
 set -e
+# PUBLIC=1 sh build.sh makes a public release: no build number anywhere on screen
+[ -n "$PUBLIC" ] && XCF="$XCF -DPUBLIC"
+export PUBLIC
 cd "$(dirname "$0")"
 python3 gen.py
 mkdir -p obj out
@@ -18,7 +21,7 @@ python3 check.py
 BN=$(($(cat build.txt) & 255)); BD=$(sed -n 's/.*builddate = "\(.*\)";/\1/p' src/data.c); BT=$(sed -n 's/.*buildtime = "\(.*\)";/\1/p' src/data.c)
 ca65 -t c64 -o obj/loader.obj src/loader.s
 ldr() {   # name, TESTHALT: $2
-  cc65 -t c64 -Or -Cl -DBUILD=$BN -DBUILDDATE="\"$BD $BT\"" -DTESTHALT=$2 -I src -o obj/boot$2.s src/boot.c
+  cc65 -t c64 -Or -Cl $XCF -DBUILD=$BN -DBUILDDATE="\"$BD $BT\"" -DTESTHALT=$2 -I src -o obj/boot$2.s src/boot.c
   ca65 -t c64 -o obj/boot$2.obj obj/boot$2.s
   ld65 -C loader.cfg -Ln obj/loader$2.lbl -m obj/loader$2.map -o out/$1 obj/loader.obj obj/boot$2.obj obj/load.o c64.lib
 }

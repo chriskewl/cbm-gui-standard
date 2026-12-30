@@ -1,3 +1,4 @@
+import os
 """Generates src/data.c: font, QR code, build info and the demo's lists."""
 import datetime, os
 import qrcode   # pip install qrcode
@@ -33,6 +34,8 @@ o = ['#include "gui.h"\n']
 o.append('const u8 ckfont[2048] = {\n' + ',\n'.join(','.join('0x%02X' % b for b in ck[i:i + 16]) for i in range(0, 2048, 16)) + '};\n')
 o.append('const u8 qr_n = %d;\nconst u8 qr[] = {\n' % NC + ',\n'.join(','.join('0x%02X' % b for b in qrb[i:i + NC]) for i in range(0, len(qrb), NC)) + '};\n')
 o.append('const char *const builddate = "%s";\nconst char *const buildtime = "%s";\nconst u8 buildnum = %d;\n' % (now.strftime('%Y-%m-%d'), now.strftime('%H:%M'), bn & 255))
+# the build line: a public release (PUBLIC=1 sh build.sh) never shows a build number, only the date and time
+o.append('const char *const buildline = "%s%s";\n' % ('' if os.environ.get('PUBLIC') else 'Build %d ' % (bn & 255), now.strftime('%Y-%m-%d %H:%M')))
 o.append(arr('songs', songs) + 'const u8 nsongs = %d;\n' % len(songs))
 # the folder names are only shown by the folder picker, so they live in its part (a file of their own: see addbbs.c)
 open('src/artists.c', 'w').write('#include "gui.h"\n#pragma rodata-name ("OVRO3")\n' + arr('artists', artists) + 'const u8 nartists = %d;\n' % len(artists))

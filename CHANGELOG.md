@@ -1,5 +1,13 @@
 # Changelog
 
+## After 1.2 (2026-12-29)
+
+Small fixes to the text. The version stays 1.2.
+
+- The build line: a public release, release candidates included, shows only the date and time. The build number is for test builds. It's still at the end of every `.OBJ` file and in the crash report.
+- A file that doesn't belong: a public release says DOESN'T MATCH THIS RELEASE. A test build gives both build numbers.
+- The GUI Demo source here has the switch: `PUBLIC=1 sh build.sh` makes a public release, `sh build.sh` a test build. The v1.2 downloads are from before this, so they still show build 109.
+
 ## 1.2 (2026-12-29)
 
 - The bottom of the screen has one order, built up from the last row: content, a blank row, the hint line, the status bar, then as many rows of keys as the screen needs.

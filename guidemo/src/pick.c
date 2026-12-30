@@ -4,6 +4,11 @@
 #pragma rodata-name ("OVRO3")
 #include <stdlib.h>
 #include <cbm.h>
+#ifdef PUBLIC
+#define UP1 1                /* About: no Build Number row in a public release, so the rest moves up */
+#else
+#define UP1 0
+#endif
 
 extern char *timestr(u8 h, u8 m);
 extern u8 hour24, minute;
@@ -203,23 +208,27 @@ void o_about(void)
             arow(6, "Version", VERSION);
             strcpy(b, builddate); strcat(b, " "); strcat(b, buildtime);
             arow(7, "Build", b);
+#ifndef PUBLIC
             strcpy(b, utoa_(buildnum)); arow(8, "Build Number", b);
             arow(9, "By", "Chris Kewl");
-            put(11, 1, "This Machine", WHITE);
-            arow(13, "Computer", has_uci ? "Ultimate (UCI On)" : "C64");
+#else
+            arow(8, "By", "Chris Kewl");
+#endif
+            put(11 - UP1, 1, "This Machine", WHITE);
+            arow(13 - UP1, "Computer", has_uci ? "Ultimate (UCI On)" : "C64");
             strcpy(b, utoa_(mhz)); strcat(b, mhz > 1 ? " MHz Turbo" : " MHz");
-            arow(14, "CPU", b);
+            arow(14 - UP1, "CPU", b);
             if (has_reu) {
                 if (reu_kb >= 1024) { strcpy(b, utoa_(reu_kb >> 10)); strcat(b, " MB"); }
                 else { strcpy(b, utoa_(reu_kb)); strcat(b, " KB"); }
             } else strcpy(b, "None");
-            arow(15, "REU", b);
+            arow(15 - UP1, "REU", b);
             strcpy(b, "$D400  "); strcat(b, sidchip == 0 ? "6581" : (sidchip == 1 ? "8580" : "Unknown"));
-            arow(16, "SID 1", b);
+            arow(16 - UP1, "SID 1", b);
             strcpy(b, "Drive "); strcat(b, utoa_(device));
-            arow(17, "Program Drive", b);
-            arow(18, "Video", ntsc ? "NTSC" : "PAL");
-            put(20, 3, "Shown in crash and bug reports.", DKGRAY);
+            arow(17 - UP1, "Program Drive", b);
+            arow(18 - UP1, "Video", ntsc ? "NTSC" : "PAL");
+            put(20 - UP1, 3, "Shown in crash and bug reports.", DKGRAY);
         } else {
             put(3, 1, "About GUI Demo", WHITE);
             put(5, 3, "Every part of the Chris Kewl", LTGRAY);

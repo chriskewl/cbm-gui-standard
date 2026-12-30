@@ -150,8 +150,12 @@ static void logo(void)              /* a little dialog box drawn in PETSCII, the
     bput(0, 9, "GUI", WHITE); bput(0, 13, "DEMO", YELLOW); bput(0, 18, "V" VERSION, LTGRAY);
     bput(1, 9, "CBM TEXT GUI STANDARD", LTBLUE);
     bput(2, 9, "BY CHRIS KEWL", LTGRAY);
+#ifdef PUBLIC                               /* a public release never shows a build number */
+    bput(4, 9, BUILDDATE, DKGRAY);
+#else
     strcpy(bb, "BUILD "); addn(BUILD); strcat(bb, " " BUILDDATE);
     bput(4, 9, bb, DKGRAY);
+#endif
 }
 
 /* ---- the checks ---- */
@@ -444,8 +448,12 @@ static void part(u8 n, u16 to)
     strcpy(bb, "LOADING "); strcat(bb, fname[n]);
     bline(B_FAIL, bb);
     if (ok) {
+#ifdef PUBLIC
+        bnote("DOESN'T MATCH THIS RELEASE", WHITE);
+#else
         strcpy(bb, "IT'S FROM BUILD "); addn(b); strcat(bb, ", NOT "); addn(BUILD);
         bnote(bb, WHITE);
+#endif
         bnote("COPY ALL THE FILES AGAIN", LTGRAY);
     } else if (lerr == 4) bnote("FILE NOT FOUND", LTGRAY);
     else if (lerr == 5) bnote("DRIVE NOT ANSWERING", LTGRAY);

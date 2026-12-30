@@ -170,9 +170,7 @@ static void ss_logo(void)
     put(y, x + 9, "v" VERSION, saver_col);
     put(y + 1, x, "CBM Text GUI Standard", MDGRAY);
     put(y + 2, x, "by Chris Kewl", DKGRAY);
-    strcpy(favmsg, "Build "); strcat(favmsg, utoa_(buildnum)); strcat(favmsg, " "); strcat(favmsg, builddate);
-    strcat(favmsg, " "); strcat(favmsg, buildtime);
-    put(y + 4, x, favmsg, DKGRAY);
+    put(y + 4, x, buildline, DKGRAY);
 }
 
 /* the Rainbow saver: SIDAmp's rainbow 64 logo drifts and bounces off the edges. Its quarter

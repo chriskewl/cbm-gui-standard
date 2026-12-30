@@ -466,7 +466,7 @@ Every program has a PETSCII logo, the same one on the boot screen and in the Log
         [  OK  ] C64 ULTIMATE, PAL             <- row 6  the first step
 ```
 
-**The build line** is the date and time the program was built, the same on the boot screen, in About and in the Logo screensaver. A test build has its build number in front: `BUILD 214 2026-12-21 10:58`. A public release never shows a build number, only `2026-12-21 10:58`. One switch when building picks test or public.
+**The build line** is the date and time the program was built, the same on the boot screen, in About and in the Logo screensaver. A test build has its build number in front: `BUILD 214 2026-12-21 10:58`. A public release, release candidates included, never shows a build number, only `2026-12-21 10:58`. One switch when building picks test or public.
 
 - **Size:** at most 8 columns by 5 rows, in columns 0-7 and rows 0-4.
 - **Why 8:** each step’s mark, `[  OK  ]`, is 8 columns wide too. Column 8 stays blank, and every word on the screen, beside the logo and in the steps under it, starts in **column 9**.

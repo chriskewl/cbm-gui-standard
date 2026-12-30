@@ -288,6 +288,7 @@ extern const u8 qr_n;
 extern const char *const builddate;
 extern const char *const buildtime;
 extern const u8 buildnum;
+extern const char *const buildline;
 extern const char *const songs[];
 extern const u8 nsongs;
 extern const char *const artists[];
