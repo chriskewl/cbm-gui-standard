@@ -150,7 +150,7 @@ static void logo(void)              /* a little dialog box drawn in PETSCII, the
     bput(0, 9, "GUI", WHITE); bput(0, 13, "DEMO", YELLOW); bput(0, 18, "V" VERSION, LTGRAY);
     bput(1, 9, "CBM TEXT GUI STANDARD", LTBLUE);
     bput(2, 9, "BY CHRIS KEWL", LTGRAY);
-#ifdef PUBLIC                               /* a public release never shows a build number */
+#ifdef PUBLIC                               /* a public release leaves the number off the build line */
     bput(4, 9, BUILDDATE, DKGRAY);
 #else
     strcpy(bb, "BUILD "); addn(BUILD); strcat(bb, " " BUILDDATE);

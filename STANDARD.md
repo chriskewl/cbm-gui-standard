@@ -466,7 +466,7 @@ Every program has a PETSCII logo, the same one on the boot screen and in the Log
         [  OK  ] C64 ULTIMATE, PAL             <- row 6  the first step
 ```
 
-**The build line** is the date and time the program was built, the same on the boot screen, in About and in the Logo screensaver. A test build has its build number in front: `BUILD 214 2026-12-21 10:58`. A public release, release candidates included, never shows a build number, only `2026-12-21 10:58`. One switch when building picks test or public.
+**The build line** is the date and time the program was built, the same on the boot screen, in About and in the Logo screensaver. A test build has its build number in front: `BUILD 214 2026-12-21 10:58`. A public release, release candidates included, leaves the number off this line: `2026-12-21 10:58`. One switch when building picks test or public. About always shows the build number, in public releases too, on a row of its own (Build Number), so a bug report can name the exact build.
 
 - **Size:** at most 8 columns by 5 rows, in columns 0-7 and rows 0-4.
 - **Why 8:** each step’s mark, `[  OK  ]`, is 8 columns wide too. Column 8 stays blank, and every word on the screen, beside the logo and in the steps under it, starts in **column 9**.
@@ -620,7 +620,7 @@ The file the user starts is a small pre-loader. It looks at the machine first, a
 - **Goes missing while running** (a drive switched off, a stick pulled): a Warn in the status bar (“Drive 9 Not Answering”); the program keeps running and tries again next time. An Error dialog box only if the current job can’t go on.
 - Hardware is always checked before it’s used: never crash or hang because something isn’t there. Say what’s missing, never an internal error number.
 
-**About: This Program and This Machine.** One About page shows both, for bug reports: **This Program** (program, version, build date and time in ISO 24-hour, by) and **This Machine** (computer, CPU speed, REU size, each SID’s address and chip, music and program drives, PAL / NTSC), with a dark gray note “Shown in crash and bug reports.”
+**About: This Program and This Machine.** One About page shows both, for bug reports: **This Program** (program, version, build date and time in ISO 24-hour, build number, by) and **This Machine** (computer, CPU speed, REU size, each SID’s address and chip, music and program drives, PAL / NTSC), with a dark gray note “Shown in crash and bug reports.”
 
 ## Releases and credits
 

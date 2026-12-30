@@ -3,7 +3,7 @@
 # GUIDEMO is the pre-loader (boot.c, loader.s, load.s; needs.h says what the program needs).
 # GDMAIN.OBJ is the main program, the other .OBJ files are its parts. Every .OBJ ends with the build number.
 set -e
-# PUBLIC=1 sh build.sh makes a public release: no build number anywhere on screen
+# PUBLIC=1 sh build.sh makes a public release: no build number on the boot screen or in the screensaver (About always has it)
 [ -n "$PUBLIC" ] && XCF="$XCF -DPUBLIC"
 export PUBLIC
 cd "$(dirname "$0")"
