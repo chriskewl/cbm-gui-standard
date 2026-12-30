@@ -9,14 +9,14 @@ typedef signed char s8;
 #define SCR ((u8*)0xE000)   /* under the KERNAL ROM: write freely, read with hiread() */
 #define COLR ((u8*)0xD800)
 /* work memory: the dialog boxes keep what's behind them at its start */
-#define WORK_SIZE 2850
+#define WORK_SIZE 2854
 extern u8 workmem[WORK_SIZE];
 #define savescr (workmem)
 #define savecol (workmem + 1000)
 #define AT_BBS   2000               /* lists.c: the boards, 12 * 31 */
-#define AT_SNAP  2372               /* set.h: Config's copy for Undo, 244 */
-#define AT_ADDBBS 2616              /* lists.c: the Add BBS fields, 154 */
-#define AT_OVS   2770               /* ovl.c: texts handed to another part, 80 */
+#define AT_SNAP  2372               /* set.h: Config's copy for Undo, 248 */
+#define AT_ADDBBS 2620              /* lists.c: the Add BBS fields, 154 */
+#define AT_OVS   2774               /* ovl.c: texts handed to another part, 80 */
 #define PEEK(a) (*(volatile u8*)(a))
 #define POKE(a,v) (*(volatile u8*)(a)=(v))
 

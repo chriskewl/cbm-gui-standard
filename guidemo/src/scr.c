@@ -94,11 +94,12 @@ void status_line(void)
     char b[12];
     u8 n;
     fill(0, 0, 40, 0x20, DKGRAY);
-    strcpy(b, utoa_(mhz)); strcat(b, " MHz");
-    put(0, 1, b, DKGRAY);
     put(0, 13, "GUI", WHITE);
     put(0, 17, "Demo", YELLOW);
     put(0, 22, "v" VERSION, WHITE);
+    if (!S.facts) return;                /* CPU and REU, in Look: off unless someone wants them */
+    strcpy(b, utoa_(mhz)); strcat(b, " MHz");
+    put(0, 1, b, DKGRAY);
     if (has_reu) {
         if (reu_kb >= 1024) { strcpy(b, "REU "); strcat(b, utoa_(reu_kb >> 10)); strcat(b, "MB"); }
         else { strcpy(b, "REU "); strcat(b, utoa_(reu_kb)); strcat(b, "KB"); }

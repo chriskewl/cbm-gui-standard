@@ -17,7 +17,7 @@ Every Chris Kewl text-screen program should look, read and behave the same, so a
 Every main screen uses the same bands, so the eye always knows where to look. The body’s layout follows what the screen shows: each kind of content has one layout, used the same way in every program.
 
 ```text
- 64 MHz        SIDAmp v1.0 R1    REU 16MB      <- row 0   top line
+               SIDAmp v1.0 R1                  <- row 0   top line
  ----------- Playlist: /Folder ----------      <- row 1   title bar
   UP         After All    Against All   #      <- rows 2-19  body (18 rows)
  Big Love     Brilliant    Broken Wings  A
@@ -31,7 +31,7 @@ Every main screen uses the same bands, so the eye always knows where to look. Th
 
 | Rows | Band | What goes there |
 | --- | --- | --- |
-| 0 | Top Line | Left: what the machine has (CPU speed). Center: the program’s name and version. Right: a second fact (REU size, drive, clock). Never changes between screens. |
+| 0 | Top Line | The program’s name and version, centered, and nothing else. Never changes between screens. The setting CPU and REU, in Look and off by default, adds the CPU speed on the left and the REU size on the right. A program may use the two ends for something people need all the time there, like a clock. |
 | 1 | Title bar | The screen’s name in reverse, centered, with its context after a colon (Playlist: /Folder). |
 | 2-19 | Body | The screen’s content: a list, a form, a page of text. A long list may use column 39 for a scroll bar or an A-Z index. |
 | 20 | Blank | Always empty, so the content never touches what’s under it. |
@@ -160,7 +160,7 @@ The title bar (row 1) and the status bar (row 22) are drawn the SIDAmp way, by o
 
 - **Always whole.** Every change redraws the entire row: the line, its glow and every label. Nothing else ever writes to a bar row, so a bar is never left half-drawn or with old colors.
 - **The line.** Columns 1-38 hold the line character (columns 0 and 39 stay blank). It glows around each label: light gray (15) for the 2 characters next to it, mid gray (12) for the next 2, dark gray (11) everywhere else.
-- **Items.** A bar shows up to 3 items, each reversed, in Title Case, with a space on each side. One item is centered; two go left (from column 3) and right (ending at column 37). With three, the middle one sits halfway between its neighbors, not in the middle of the screen, so the gaps match, with at least 2 columns on each side of it. The title bar always holds exactly one item, a Title, so the screen’s name is always centered in the same place; state, position and messages belong on the status bar, and machine facts on the top line. The routine can draw up to 3 items on either bar, so a screen that truly needs more up top can be made an exception later.
+- **Items.** A bar shows up to 3 items, each reversed, in Title Case, with a space on each side. One item is centered; two go left (from column 3) and right (ending at column 37). With three, the middle one sits halfway between its neighbors, not in the middle of the screen, so the gaps match, with at least 2 columns on each side of it. The title bar always holds exactly one item, a Title, so the screen’s name is always centered in the same place; state, position and messages belong on the status bar, and machine facts in About. The routine can draw up to 3 items on either bar, so a screen that truly needs more up top can be made an exception later.
 - **Roles.** Each item has a role, and the role sets its color:
 
 | Role | Color | For | Example |
@@ -282,7 +282,7 @@ Color means the same thing in every program: a color is a role, not decoration. 
 | Role | Color | Example |
 | --- | --- | --- |
 | Border and background | Black (0) | every screen |
-| Top Line facts | Dark gray (11) | CPU 64MHZ, REU 16MB |
+| Top Line facts | Dark gray (11) | CPU 64MHZ, REU 16MB (only when CPU and REU is on) |
 | Program name | Up to the program | the program’s own choice; SIDAmp: SID in white, AMP in yellow |
 | Ordinary items | Light gray (15) | songs, files |
 | Places you can go into | Light blue (14) | folders |
@@ -586,9 +586,9 @@ One build runs on everything: the program finds out what the machine has and use
 | Hardware | Rule |
 | --- | --- |
 | Stock C64, 1541 | The floor. The program must start and do its core job here, even if slowly or with less. A program made for the Ultimate is the exception: its must-haves say so, and the pre-loader halts without them. |
-| REU | Used when present (caches, big files, more room); its size shows on the top line. Not required for the core job unless it’s on the program’s must-have list. |
+| REU | Used when present (caches, big files, more room); its size shows on the boot screen and in About. Not required for the core job unless it’s on the program’s must-have list. |
 | C64 Ultimate / Ultimate 64 / Ultimate II+ | The command interface, turbo speed and the Ultimate’s drives are used when found. |
-| Turbo CPU | Speed shows on the top line. Timing-critical code (music, raster effects) must still run at the right speed. |
+| Turbo CPU | Speed shows on the boot screen and in About. Timing-critical code (music, raster effects) must still run at the right speed. |
 | Drives | Any device 8-30: 1541, SD2IEC, Software IEC, the Ultimate’s drives and folders. Drive numbers are never hard-coded. |
 
 - **One build for every device.** No separate versions for disk, IEC or cartridge: the program decides at run time.
@@ -616,7 +616,7 @@ The file the user starts is a small pre-loader. It looks at the machine first, a
 **Missing hardware**
 
 - **Can’t run without it** (a must-have is missing): the pre-loader halts before anything loads (see The pre-loader). When changing one of the program’s own settings would fix it, the program starts and shows an Error dialog box instead. First what’s missing, in white (“Ultimate Mode needs a C64 Ultimate or Ultimate 64.”), then how to fix it, in light gray (“Turn on the Command Interface in the Ultimate menu, or pick a different Music Drive.”). Buttons: Settings / Quit.
-- **Runs without it** (a nice-to-have is missing: second SID, REU, fast CPU): no dialog box. The pre-loader shows a WARN line, then the program starts and drops what it can’t do; the top line facts show what it found. Settings that need the missing hardware are gray and skipped, with one dark gray note under the group saying why (“Gray settings need a fast CPU.”); a gray setting shows its off value.
+- **Runs without it** (a nice-to-have is missing: second SID, REU, fast CPU): no dialog box. The pre-loader shows a WARN line, then the program starts and drops what it can’t do; the boot screen and About show what it found. Settings that need the missing hardware are gray and skipped, with one dark gray note under the group saying why (“Gray settings need a fast CPU.”); a gray setting shows its off value.
 - **Goes missing while running** (a drive switched off, a stick pulled): a Warn in the status bar (“Drive 9 Not Answering”); the program keeps running and tries again next time. An Error dialog box only if the current job can’t go on.
 - Hardware is always checked before it’s used: never crash or hang because something isn’t there. Say what’s missing, never an internal error number.
 

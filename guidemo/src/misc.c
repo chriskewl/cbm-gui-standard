@@ -36,20 +36,20 @@ void o_crash(void)
     n = qr_n;
     for (r = 0; r < n; ++r) for (c = 0; c < n; ++c) { SCR[rowoff[3 + r] + 2 + c] = qr[r * n + c]; COLR[rowoff[3 + r] + 2 + c] = WHITE; }
     c = 2 + n - 2 + 3;
-    cput(3, c, "Scan QR code to", YELLOW);
-    cput(4, c, "report crash.", YELLOW);
-    cput(6, c, "Can't scan?", LTGRAY);
-    cput(7, c, "Copy red lines to:", LTGRAY);
-    cput(9, c, "s.chriskewl.com", CYAN);
-    cput(10, c, "/63ba", CYAN);
+    cput(4, c, "Scan QR code to", YELLOW);
+    cput(5, c, "report crash.", YELLOW);
+    cput(7, c, "Can't scan?", LTGRAY);
+    cput(8, c, "Type details at:", LTGRAY);
+    cput(10, c, "s.chriskewl.com", CYAN);
+    cput(11, c, "/63ba", CYAN);
     i = 3 + n - 2 - 6;
-    cput(i, c, "v0.0 T0  Build 00", LTRED);
-    cput(i + 1, c, builddate, LTRED);
-    cput(i + 2, c, buildtime, LTRED);
-    cput(i + 4, c, "PC  DEAD", LTRED);
-    cput(i + 5, c, "A 00 X 00 Y 00", LTRED);
-    cput(i + 6, c, "SP FF  P 00", LTRED);
-    cput(i + 7, c, "Test (ZZ)", LTRED);
+    /* the same rows as the report page's form: names orange, values light red (Chris) */
+    {
+        static const char *const rep[5] = { "Version 0.0", "Build 00", "PC DEAD SP FF P 00", "A 00 X 00 Y 00", "Test (ZZ)" };
+        static const u8 val[] = { 8,9,10, 46,47, 83,84,85,86, 91,92, 96,97, 122,123, 127,128, 132,133, 165,166,167,168 };   /* row * 40 + column */
+        for (r = 0; r < 5; ++r) cput(i + 2 + r, c, rep[r], ORANGE);
+        for (r = 0; r < sizeof(val); ++r) COLR[rowoff[i + 2] + c + val[r]] = LTRED;
+    }
     sound(S_WARN);
     sel = 0;
     for (;;) {

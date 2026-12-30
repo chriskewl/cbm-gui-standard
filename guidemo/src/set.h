@@ -1,6 +1,6 @@
 typedef struct {
     u8 autostart, nextfolder, playmode, saver, listedge, listcols, timestyle, datestyle, sizes, numsep;
-    u8 turbo, fastload, sounds, sndvol, joyon, joyport, joybtn, savercol, bletright, bgap, askfav, hintpos, hintinv;
+    u8 turbo, fastload, sounds, sndvol, joyon, joyport, joybtn, savercol, bletright, bgap, askfav, hintpos, hintinv, facts;
     u16 saverdelay, volume, songtime, port, joyhold;
     char name[41], host[81], pass[21], folder[64];
     u8 keys[4];

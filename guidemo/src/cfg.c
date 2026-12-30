@@ -135,6 +135,7 @@ static const frow crow[] = {
     { F_DROP, "Border Gap", &S.bgap, OP(o_gap), 0, 3, 0, "Space between the names and bars." },
     { F_DROP, "Hint Position", &S.hintpos, OP(o_hpos), 0, 2, 0, "Where hints like this one go." },
     { F_DROP, "Hint Style", &S.hintinv, OP(o_hinv), 0, 2, 0, "Inverted puts this line on a strip." },
+    { F_CHK, "CPU and REU", &S.facts, 0, 0, 0, 0, "Shows them on the top line." },
 
     { F_HEAD, "Clock and Formats" },
     { F_TIME, "Time", 0, 0, 0, 0, 0, "RETURN or fire sets the time." },

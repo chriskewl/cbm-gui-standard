@@ -7,6 +7,7 @@ Small fixes to the text. The version stays 1.2.
 - The build line: a public release, release candidates included, shows only the date and time on the boot screen and in the Logo screensaver. A test build has its build number in front. About always shows the number, on a row of its own. It's also at the end of every `.OBJ` file and in the crash report.
 - The build number starts at 1 for each new version, so the next one begins at v1.3 Build 1. Every `.OBJ` file ends with its version and build number now.
 - About lists Build Number, then Build Date.
+- The top line is only the name and version. CPU and REU is a new setting in Look, off by default, that puts the CPU speed and REU size back on it.
 - The crash screen no longer shows the build date and time, only what the report has, in the same rows as the form on the report page. Names are orange, values light red, and "Copy red lines to:" is now "Type details at:". The QR code and the report format are the same.
 - A file that doesn't belong: a public release says DOESN'T MATCH THIS RELEASE. A test build gives both build numbers.
 - The GUI Demo source here has the switch: `PUBLIC=1 sh build.sh` makes a public release, `sh build.sh` a test build. The v1.2 downloads are from before this, so they still show build 109.

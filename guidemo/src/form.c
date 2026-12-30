@@ -9,12 +9,12 @@ u8 F_labc = 3, F_valc = 20, F_valw = 18, F_typed, form_dirty;
 
 settings S = {
     1, 0, 0, 0, 0, 0, 0, 0, 1, 0,
-    0, 1, 2, 1, 1, 1, 0, YELLOW, 0, 1, 1, 0, 0,
+    0, 1, 2, 1, 1, 1, 0, YELLOW, 0, 1, 1, 0, 0, 0,
     2, 7, 180, 6502, 2,
     "Cottonwood BBS", "cottonwood.servebbs.com", "demo1234", "/Usb1/CGSC/",
     { 'P', 'N', 'B', '*' }
 };
-typedef u8 snap_fits[1 - (sizeof(settings) > 244) * 2];   /* AT_ADDBBS - AT_SNAP */
+typedef u8 snap_fits[1 - (sizeof(settings) > 248) * 2];   /* AT_ADDBBS - AT_SNAP */
 
 u8 fast, listedge, timestyle, hour24 = 9, minute = 5;
 char *music_folder = S.folder;
@@ -27,6 +27,7 @@ void apply(void)
     sounds = S.sounds; sndvol = S.sndvol;
     saver_min = savermins[S.saverdelay]; saver_kind = S.saver; saver_col = S.savercol;
     joy_on = S.joyon; joy_port = S.joyport + 1; joy_buttons = S.joybtn + 1; joy_hold = S.joyhold + 2;
+    status_line();                       /* CPU and REU shows at once */
 }
 
 void settings_init(void) { apply(); memcpy(&snap, &S, sizeof(S)); }
