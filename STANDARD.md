@@ -1,6 +1,6 @@
 # Chris Kewl CBM Text-Based GUI Standard
 
-**Version 1.2**, December 29, 2026, by [Chris Kewl](https://chriskewl.com)
+**Version 1.21**, December 31, 2026, by [Chris Kewl](https://chriskewl.com)
 
 ## Purpose and scope
 
@@ -160,7 +160,7 @@ The title bar (row 1) and the status bar (row 22) are drawn the SIDAmp way, by o
 
 - **Always whole.** Every change redraws the entire row: the line, its glow and every label. Nothing else ever writes to a bar row, so a bar is never left half-drawn or with old colors.
 - **The line.** Columns 1-38 hold the line character (columns 0 and 39 stay blank). It glows around each label: light gray (15) for the 2 characters next to it, mid gray (12) for the next 2, dark gray (11) everywhere else.
-- **Items.** A bar shows up to 3 items, each reversed, in Title Case, with a space on each side. One item is centered; two go left (from column 3) and right (ending at column 37). With three, the middle one sits halfway between its neighbors, not in the middle of the screen, so the gaps match, with at least 2 columns on each side of it. The title bar always holds exactly one item, a Title, so the screen’s name is always centered in the same place; state, position and messages belong on the status bar, and machine facts in About. The routine can draw up to 3 items on either bar, so a screen that truly needs more up top can be made an exception later.
+- **Items.** A bar shows up to 3 items, each reversed, in Title Case, with a space on each side. One item is centered; two go left (from column 3) and right (ending at column 37). With three, the middle one sits halfway between its neighbors, not in the middle of the screen, so the gaps match, with at least 2 columns on each side of it. The title bar always holds exactly one item, a Title, so the screen’s name is always centered in the same place; state, position and messages belong on the status bar, and machine facts in System Properties. The routine can draw up to 3 items on either bar, so a screen that truly needs more up top can be made an exception later.
 - **Roles.** Each item has a role, and the role sets its color:
 
 | Role | Color | For | Example |
@@ -174,7 +174,7 @@ The title bar (row 1) and the status bar (row 22) are drawn the SIDAmp way, by o
 - **Too wide.** When the items don’t fit with a gap between them, the least important drops until they do. Most important first: Alert, Warn, Done, Title, Info.
 - **Messages.** A status message is just an item in the status bar’s left (or only) slot. Alert stays while the work runs. Warn and Done clear after 3 seconds or on the next key, whichever comes first, and the bar goes back to its normal items.
 - **Wording.** When a message names a thing, the action comes first, then a colon, then the thing: Saving: Settings, Saved: Settings, Playing: After All, Picked: Yellow, Added: Level 29. A message that is complete by itself takes no colon: Discarded Changes, Swapped Two Keys, Reset All Keys. A Warn just says what’s wrong: Nothing Found, Drive 9 Not Answering.
-- **Saving.** Show Alert while saving (Saving: Settings), then Done (Saved: Settings), or Warn if it failed with nothing to decide. A failure that needs a choice gets an Error dialog box.
+- **Saving.** Show Alert while saving (Saving: Settings), then Done (Saved: Settings, or where the copies went: Saved: Flash, Backup on /SD), or Warn with the reason if it failed with nothing to decide (Can’t Save: Write Protected). A failure that needs a choice gets an Error dialog box.
 - **One at a time.** A new message replaces the old one; messages never stack or scroll.
 
 ### Dialog boxes
@@ -447,7 +447,7 @@ Every program has these six screens, built the same way.
    - **Quit is the only place that asks,** because that’s where changes would be lost: Save, Quit or Stay, with the highlight on Stay.
    - **A setting changed somewhere else** (a key that switches a list’s columns) counts the same way.
    - **A note under a group** (“Gray settings need an Ultimate.”) takes no room when it doesn’t apply: neither it nor the blank row above it.
-4. **About (F6).** The program, its version, “by Chris Kewl” and chriskewl.com, and the same build line as the pre-loader, then pages for Thanks and Testers. Pages turn as in Help.
+4. **About (F6).** The first page is laid out the same in every program, with a System button that opens System Properties (see The About screen). Then pages for Credits, Thanks and Testers. Pages turn as in Help.
 5. **Messages.** Short messages go on the status bar as an Alert, Warn or Done item (see Bars and status messages). Anything longer, any question and any error gets a dialog box (see Dialog boxes).
 6. **Screensaver.** Every program that can sit idle has one. Logo is the first choice and the default: the program’s whole logo block, its PETSCII logo and its words with the build line, moving as one piece (see The logo). It starts after 2 minutes by default; both are Config settings. Nothing else draws while it’s on: no cursor, no message, no clock. Any key or joystick move ends it and brings the screen back exactly as it was.
 
@@ -466,12 +466,53 @@ Every program has a PETSCII logo, the same one on the boot screen and in the Log
         [  OK  ] C64 ULTIMATE, PAL             <- row 6  the first step
 ```
 
-**The build line** is the date and time the program was built, the same on the boot screen, in About and in the Logo screensaver. A test build has its build number in front: `BUILD 214 2026-12-21 10:58`. A public release, release candidates included, leaves the number off this line: `2026-12-21 10:58`. One switch when building picks test or public. About always shows the build number, in public releases too, on a row of its own (Build Number), so a bug report can name the exact build. The build number starts at 1 for each new version (v1.3 Build 1) and goes up by one with every build.
+**The build line** is the date and time the program was built, the same on the boot screen, in About and in the Logo screensaver. A test build has its build number in front: `BUILD 214 2026-12-21 10:58`. A public release, release candidates included, leaves the number off this line: `2026-12-21 10:58`. One switch when building picks test or public. About always shows the build number, in public releases too, on a row of its own, so a bug report can name the exact build. The build number goes up by one with every build and keeps counting through the small steps (v1.2 Build 139, v1.21 Build 147). It starts again at 1 only at a new minor or major version (v1.3 Build 1, v2.0 Build 1).
 
 - **Size:** at most 8 columns by 5 rows, in columns 0-7 and rows 0-4.
 - **Why 8:** each step’s mark, `[  OK  ]`, is 8 columns wide too. Column 8 stays blank, and every word on the screen, beside the logo and in the steps under it, starts in **column 9**.
 - **A narrower logo is centered** in the 8 columns. An even width (8 or 6) centers exactly; with an odd one, the extra column goes on the left.
 - **In the Logo screensaver** the block keeps the same spacing: the logo, one blank column, the words, build line included. It sits still and jumps to a new place every 10 seconds, always whole on the screen.
+
+### The About screen
+
+Page 1 is the same formula in every program, so everybody knows where to look.
+
+```text
+ column 1         17
+  QQQQQQQQQQQQQQQ                           <- row 3   the QR code, rows 3-17
+  QQQQQQQQQQQQQQQ GUI Demo v1.21            <- row 4   name and version
+  QQQQQQQQQQQQQQQ CBM Text GUI Standard     <- row 5   what it is
+  QQQQQQQQQQQQQQQ by Chris Kewl             <- row 6   credit
+  QQQQQQQQQQQQQQQ Build 147                 <- row 7   build number
+  QQQQQQQQQQQQQQQ 2026-12-30 23:52          <- row 8   build date and time
+  QQQQQQQQQQQQQQQ
+  QQQQQQQQQQQQQQQ Free Software:            <- row 10  license
+  QQQQQQQQQQQQQQQ GPL-3.0                   <- row 11
+  QQQQQQQQQQQQQQQ
+  QQQQQQQQQQQQQQQ [  System   ]             <- row 13  the button
+  QQQQQQQQQQQQQQQ
+  QQQQQQQQQQQQQQQ
+  QQQQQQQQQQQQQQQ Info and Updates:         <- row 16
+  QQQQQQQQQQQQQQQ chriskewl.com             <- row 17
+
+  Scan with your  Every button works.       <- row 19  the program's own two lines
+   phone camera   We pressed them all.      <- row 20
+ ------------------ Page 1/2 ------------------
+ - Prev     + Next                 F6 Back
+```
+
+- **The QR code** opens `https://chriskewl.com` and is the same one in every program, in the same place. It starts in column 1, level with the start of the lines above and below it.
+- **Words** start in column 17 and have 22 columns.
+- **Rows 19 and 20 belong to the program,** in light red: a joke, a quip, a thank you. Up to 22 characters each.
+- **System** is the only button, so it is always lit. RETURN or fire opens System Properties.
+- **The other pages** follow with + and -: Credits, Thanks, Testers, whatever the program has.
+
+**System Properties** has the facts, in two groups:
+
+- **This Program:** Program, Version, Build Number, Build Date, and Settings (where they are saved: This Disk, This Cartridge or /Flash/saves).
+- **This Computer:** Computer, CPU, REU, each SID’s address and chip, the drives the program uses, and Video (PAL or NTSC).
+
+Its key bar has only <- Back, at the right end, and that goes back to page 1. F6 and RUN/STOP do the same. On screen it’s always a computer, never a machine.
 
 ### Favorites
 
@@ -501,12 +542,43 @@ Some screens can’t use the bands and layouts as they are, because their job ne
 
 Settings live in one plain-text file a person can read and fix by hand.
 
-- **The settings file** is `<PROGRAM>.INI` in the program’s own folder (SIDAMP.INI). One setting per line, `NAME=VALUE`, a CR at the end of each line: `DRIVE=30`, `PLAY=LOOP ALL`, `SAVER=LOGO`.
+- **The settings file** is `<PROGRAM>.INI` (SIDAMP.INI). One setting per line, `NAME=VALUE`, a CR at the end of each line: `DRIVE=30`, `PLAY=LOOP ALL`, `SAVER=LOGO`.
 - **Missing or unknown lines** get the default, so an old INI still works with a new version and a broken one never stops the program.
-- **Saving** replaces the whole file: delete, then write. A save that fails says so on the status bar.
+- **Saving** replaces the whole file: delete, write, then read it back and compare. A save that fails says why on the status bar, and the settings keep their yellow \*.
 - **Data kept per folder** uses the program’s name too (SIDAMP.FAV, SONGTIME), so files from different programs never collide.
-- **Program parts** loaded by the pre-loader, the main program included, are `.OBJ` files next to the program (MAIN.OBJ, HELP.OBJ). The pre-loader finds them in whatever folder the program started from. Each one ends with its version and build number, in public releases too, so a mix of old and new files is caught before it can crash. The pre-loader stops at the file that doesn’t belong: a public release says DOESN’T MATCH THIS RELEASE, a test build gives both build numbers, and both say COPY ALL THE FILES AGAIN.
+- **Program parts** loaded by the pre-loader, the main program included, are `.OBJ` files next to the program (MAIN.OBJ, HELP.OBJ). The pre-loader finds them in whatever folder the program started from. Each one ends with its version and build number, in public releases too, so a mix of old and new files is caught before it can crash. The pre-loader stops at the file that doesn’t belong: a public release says DOESN’T MATCH THIS RELEASE, a test build gives both build numbers, and both say COPY ALL THE FILES AGAIN. A file that arrives with its end missing is loaded again, up to 3 tries, before any of that (see Working with an Ultimate).
 - **File names** stay within 16 characters, so they work on every drive, including the 1541.
+
+**Where settings are saved**
+
+| The program was started from | Main copy | Backup |
+| --- | --- | --- |
+| A disk, a disk image, or any drive that isn’t an Ultimate’s own | That disk | None: Backup Saves is gray |
+| A folder on an Ultimate, through its Software IEC drive or its file browser | `/Flash/saves/` | The program’s own folder |
+| A cartridge on an Ultimate | `/Flash/saves/` | `/saves/` on the SD card, or on a USB stick when there’s no card |
+| A cartridge without the Ultimate’s command interface | The cartridge’s own chip | None |
+
+- **Why the Flash Disk:** it’s in every Ultimate, always in the same place, with no card or stick needed. But an update of the Ultimate can erase it, so there is a backup.
+- **Only settings go there.** Whatever belongs with the user’s files (favorites, song times) stays with those files.
+- **One set for each Ultimate.** The cartridge and every folder copy of a program share the same settings file.
+- **The Flash copy wins.** When it’s gone, the program puts the newest backup back by itself and says so: Restored From /SD, Dec 30. A file date of 2015 or older means nobody set the clock, so it doesn’t count, and the SD card goes first. A backup in the program’s own folder says Restored From This Folder.
+- **Backup Saves** is a checkbox in Config’s Saving group, on by default. Turning it off asks first, in a Confirm dialog box: “Turn the backup off?”, then “An Ultimate update can erase the Flash Disk, and your settings with it.”, with Turn Off / Keep Backup and the highlight on Keep Backup.
+- **USB sticks:** the stick itself first, then its partitions. Never write to a partition with an `EFI` folder: a PC starts from it.
+- **A cartridge’s own chip** is written every time as well. On a real GMod2 board it keeps the settings with the power off. On an Ultimate it only lasts until power off, so the program says so.
+- **A newer program’s file is left alone.** The first line is `FORMAT=2`, and the number goes up when the settings change in a way an older program would get wrong. A program that finds a higher number than its own uses the defaults and doesn’t write over the file: Can’t Save: File Is Newer.
+- **Changing over:** the first version of a program that saves this way still reads the settings file it used before, so nobody loses their settings.
+
+**What a save says**
+
+| Message | Role | When |
+| --- | --- | --- |
+| Saved: Settings | Done | One place only: a disk, or a cartridge’s own chip |
+| Saved: Flash, Backup on /SD | Done | Both copies, with the place of the backup (/SD, /Usb1) |
+| Saved: Flash, Backup in Folder | Done | Both copies, the backup beside the program |
+| Saved: Flash, Backup Is Off | Done | Backup Saves is off |
+| Saved: Flash Only, No Backup | Done | There was no card, stick or folder that could be written |
+| Saved Until Power Off: UCI Is Off | Warn | A cartridge on an Ultimate with its command interface off |
+| Can’t Save: Write Protected | Warn | Also Disk Full, No Disk, File Is Newer, and Drive Error with its number |
 
 **Settings rows: one control for each kind**
 
@@ -524,7 +596,7 @@ Settings live in one plain-text file a person can read and fix by hand.
 * **Drop-downs line up.** All drop-downs on one screen share one width: the longest choice of any of them, plus the ↓. The ↓ sits in the same column on every row, and the selected drop-down’s cyan bar covers the whole field, arrow included, so the bar is the same size on every drop-down row.
 * **Gray (disabled) rows:** a setting that doesn’t apply right now is dark gray, label and value. The cursor and its cyan bar **skip** it; it comes back as soon as it applies.
 * **Fold dependent settings together first.** Before graying a row out, see if it belongs inside another setting’s choices: the second SID’s address is a choice of Second SID (None, $D420, $D500, $DE00…), not a separate row. Gray rows are for what can’t be folded in.
-* **No read-only facts on settings screens.** Every row on a settings screen is something you can change. Facts (REU size, firmware version) go on the About screen or an Info group.
+* **No read-only facts on settings screens.** Every row on a settings screen is something you can change. Facts (REU size, firmware version) go in System Properties (see The About screen) or an Info group.
 
 **Too long for its field:** a value that doesn’t fit is cut and ends in the one-character `…` (trailing spaces trimmed first), with at least one space before a drop-down’s ↓. The full text shows in the list, or wherever there is room. Text fields keep their ← / → arrows while editing. A folder or file path is the exception: it keeps its end and starts with the … (…Star Trek/), because the folder it ends in matters most. The boot screen’s ROM font has no …, so there a long path starts with three periods.
 
@@ -586,12 +658,12 @@ One build runs on everything: the program finds out what the machine has and use
 | Hardware | Rule |
 | --- | --- |
 | Stock C64, 1541 | The floor. The program must start and do its core job here, even if slowly or with less. A program made for the Ultimate is the exception: its must-haves say so, and the pre-loader halts without them. |
-| REU | Used when present (caches, big files, more room); its size shows on the boot screen and in About. Not required for the core job unless it’s on the program’s must-have list. |
+| REU | Used when present (caches, big files, more room); its size shows on the boot screen and in System Properties. Not required for the core job unless it’s on the program’s must-have list. |
 | C64 Ultimate / Ultimate 64 / Ultimate II+ | The command interface, turbo speed and the Ultimate’s drives are used when found. |
-| Turbo CPU | Speed shows on the boot screen and in About. Timing-critical code (music, raster effects) must still run at the right speed. |
+| Turbo CPU | Speed shows on the boot screen and in System Properties. Timing-critical code (music, raster effects) must still run at the right speed. |
 | Drives | Any device 8-30: 1541, SD2IEC, Software IEC, the Ultimate’s drives and folders. Drive numbers are never hard-coded. |
 
-- **One build for every device.** No separate versions for disk, IEC or cartridge: the program decides at run time.
+- **One build for every device.** The disks and the IEC folders hold the same files, and the program decides at run time. The cartridge is the same source and the same build number, built once more, because its parts come from the cartridge and not from a drive.
 - **Degrade, don’t fail.** Without the REU or the Ultimate, the feature that needs it goes quiet or dims its key, and the program says why once.
 - **Settings can name a feature the machine lacks** (Music Drive: Ultimate with no REU): the program falls back and keeps the setting for the machine that has it.
 - **Test order:** VICE first, then a real C64 Ultimate, then testers.
@@ -603,7 +675,7 @@ The file the user starts is a small pre-loader. It looks at the machine first, a
 1. **Logo and build line.**
 2. **Check the machine:** computer and PAL or NTSC, REU and its size, SIDs, the Ultimate’s command interface. One line each.
 3. **Compare with the table.** A missing nice-to-have gets a WARN line that says what the user loses (NO ULTIMATE: NO FOLDER PICKER). A missing must-have gets a FAILED line with what the program needs, what the machine has (NEEDS 40 MHZ, HAS 1) and how to fix it. All missing must-haves are shown at once, then it halts: THIS PROGRAM CAN’T RUN HERE, NOTHING WAS LOADED, and any key resets the machine. There is no way to continue.
-4. **Find and load the files,** one line per file. With a big enough REU every part goes there; without one, parts load when they’re needed. Parts this machine can’t use are skipped.
+4. **Find and load the files,** one line per file. With a big enough REU every part goes there; without one, parts load when they’re needed, and a screen that takes a moment to load says so on the status bar (Loading: System). Parts this machine can’t use are skipped.
 5. **Turbo on, last of all,** then the speed is measured and shown (CPU: 64 MHZ). Loading always runs at normal speed, because a real drive needs exact timing.
 6. **Start the program.** It gets everything the pre-loader found and doesn’t check again. The finished screen stays up 1 second, or 2 if there was a WARN; nothing waits for a key.
 
@@ -613,14 +685,25 @@ The file the user starts is a small pre-loader. It looks at the machine first, a
 - **With the turbo on,** time things by the screen or a timer chip, never by counting loops, and turn the turbo off while anything loads from a drive.
 - **GUI Demo’s pre-loader is the one to copy**: `boot.c`, `loader.s`, `load.s` and `handoff.h` hold the code, and `needs.h` holds the table. A new program changes the table, the logo and the list of files. `gdhalt` shows the halt screen on any machine.
 
+**Working with an Ultimate**
+
+What we learned the hard way, on official firmware (C64 Ultimate 1.2.1, Ultimate 64-II 3.16).
+
+- **The command interface is off** until the user turns it on (Command Interface, in the Ultimate’s C64 and Cartridge Settings). A cartridge finds the drives only when it’s on.
+- **A file can arrive short.** Loading from the Ultimate’s Software IEC drive now and then ends early with no error. Check that the end of every file is there, and load it again if it isn’t, up to 3 tries. A test build shows a \* on the file’s line for each extra try.
+- **Names on the Software IEC drive:** a sequential file gets `.seq` added in the folder. A program that writes the same file through the command interface uses that name too (`SIDAMP.INI.seq`).
+- **Network folders are remembered.** The Ultimate keeps its own copy of files it read from an FTP folder, even after a restart. A new build can seem to be the old one, and a file read back after a save can be the version before it. So a backup in the program’s own folder isn’t compared; the drive’s answer is enough. Clear `/Temp/cache/ftp` before testing a new build from a network folder.
+- **Asking about a file** (DOS command FILE_STAT) needs a zero byte after the name.
+- **Line ends in cc65:** on the C64, write `\n` for a CR. `\r` and `\x0D` come out as a line feed.
+
 **Missing hardware**
 
 - **Can’t run without it** (a must-have is missing): the pre-loader halts before anything loads (see The pre-loader). When changing one of the program’s own settings would fix it, the program starts and shows an Error dialog box instead. First what’s missing, in white (“Ultimate Mode needs a C64 Ultimate or Ultimate 64.”), then how to fix it, in light gray (“Turn on the Command Interface in the Ultimate menu, or pick a different Music Drive.”). Buttons: Settings / Quit.
-- **Runs without it** (a nice-to-have is missing: second SID, REU, fast CPU): no dialog box. The pre-loader shows a WARN line, then the program starts and drops what it can’t do; the boot screen and About show what it found. Settings that need the missing hardware are gray and skipped, with one dark gray note under the group saying why (“Gray settings need a fast CPU.”); a gray setting shows its off value.
+- **Runs without it** (a nice-to-have is missing: second SID, REU, fast CPU): no dialog box. The pre-loader shows a WARN line, then the program starts and drops what it can’t do; the boot screen and System Properties show what it found. Settings that need the missing hardware are gray and skipped, with one dark gray note under the group saying why (“Gray settings need a fast CPU.”); a gray setting shows its off value.
 - **Goes missing while running** (a drive switched off, a stick pulled): a Warn in the status bar (“Drive 9 Not Answering”); the program keeps running and tries again next time. An Error dialog box only if the current job can’t go on.
 - Hardware is always checked before it’s used: never crash or hang because something isn’t there. Say what’s missing, never an internal error number.
 
-**About: This Program and This Machine.** One About page shows both, for bug reports: **This Program** (program, version, build number, build date and time in ISO 24-hour, by, in that order) and **This Machine** (computer, CPU speed, REU size, each SID’s address and chip, music and program drives, PAL / NTSC), with a dark gray note “Shown in crash and bug reports.”
+**The facts for a bug report** are in System Properties, one press from About (see The About screen).
 
 ## Releases and credits
 
@@ -628,7 +711,7 @@ Every release is named, packed and credited the same way.
 
 - **Versions:** before 1.0, plain tags (v0.5). Release candidates for 1.0 use R: tag `v1.0R0`, `v1.0R1` (no dash or space); the release title reads SIDAmp v1.0 R0. The program shows its version on the top line exactly as released: v1.0 R1. GUI Demo has no version of its own: it always carries the version of the standard it shows.
 - **The version only changes when Chris says to cut one.**
-- **Release files:** every program ships in at least the five packages under Release packages, all with the same build inside. Any folder that would be empty gets a `.txt` file so every FTP program copies it. A Windows `.exe` is always zipped.
+- **Release files:** every program ships in at least the five packages under Release packages, all with the same version and build number. Any folder that would be empty gets a `.txt` file so every FTP program copies it. A Windows `.exe` is always zipped.
 - **CHANGELOG.md** in the repo lists each release, newest first; it’s updated before the release goes up. Chris approves exactly what will be released, then a GitHub job in the repo publishes it.
 - **Credits:** “by Chris Kewl” and chriskewl.com in the boot screen and About. Thanks and Testers pages name each person the way they asked, with their website. Work by others (a format, a routine, a font) is credited by name: Upic by Aleksi Eeben, for example. **DJ Wags** belongs to audio programs (SIDAmp and anything else about music or sound); elsewhere he only appears as an easter egg.
 
@@ -642,7 +725,7 @@ Every release has at least these five, except for Ultimate-only programs (below)
 | IEC folder | `<name>-iec.zip` | A folder used as a drive: VICE, and drives on a real C64’s IEC port such as SD2IEC and Pi1541. The same files with no `.prg` ending. |
 | 1581 disk | `<name>.d81` | 3.5-inch disk image, 800K: the most room of the two disks. For a 1581, SD2IEC, the Ultimate or VICE. |
 | 1541 disk | `<name>.d64` | 5.25-inch disk image, 170K: works almost everywhere. For a 1541, Pi1541, SD2IEC, the Ultimate or VICE. |
-| Cartridge | `<name>.crt` | Starts right away with no disk to load. Holds the program only; the user’s files and settings stay on a drive. For the Ultimate, VICE and cartridges that run `.crt` files. |
+| Cartridge | `<name>.crt` | Starts right away with no disk to load. Holds the program only; the user’s files stay on a drive. The kind is GMod2, which has a small chip that keeps settings (see Where settings are saved). For the Ultimate, VICE and cartridges that run `.crt` files. |
 
 - **Each package is its own download** on the release page, and so is the source code (`<name>-source.zip`), so people take only the one they need.
 - **Ultimate-only programs:** a program that can’t run without an Ultimate may ship only the Software IEC folder, `<name>-softiec.zip`. Its release page says which Ultimate models it runs on, and that this is why there’s one package. A program that also runs on a plain C64 ships all five.

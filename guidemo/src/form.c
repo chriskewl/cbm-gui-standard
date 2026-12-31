@@ -12,7 +12,8 @@ settings S = {
     0, 1, 2, 1, 1, 1, 0, YELLOW, 0, 1, 1, 0, 0, 0,
     2, 7, 180, 6502, 2,
     "Cottonwood BBS", "cottonwood.servebbs.com", "demo1234", "/Usb1/CGSC/",
-    { 'P', 'N', 'B', '*' }
+    { 'P', 'N', 'B', '*' },
+    1
 };
 typedef u8 snap_fits[1 - (sizeof(settings) > 248) * 2];   /* AT_ADDBBS - AT_SNAP */
 
@@ -30,7 +31,13 @@ void apply(void)
     status_line();                       /* CPU and REU shows at once */
 }
 
-void settings_init(void) { apply(); memcpy(&snap, &S, sizeof(S)); }
+/* save.c finds them; what it has to say waits for the first screen */
+u8 saving(u8 what);
+extern u8 sv_mode;
+u8 sv_role;
+void settings_init(void) {
+    sv_role = saving(0);
+    apply(); memcpy(&snap, &S, sizeof(S)); }
 void set_listedge(u8 e) { S.listedge = e; apply(); }
 
 /* ---- snap is what was last saved. Settings work at once and stay on until Quit; saving is F1's job ---- */
@@ -42,8 +49,7 @@ void save_settings(void)
 {
     msg(R_ALERT, "Saving: Settings");
     waitframes(40);
-    memcpy(&snap, &S, sizeof(S));
-    msg(R_DONE, "Saved: Settings");
+    { u8 r = saving(1); if (r) msg(r, (char *)workmem + AT_OVS); }
 }
 
 #pragma bss-name (push, "LOWBSS2")   /* scratch: written before read */

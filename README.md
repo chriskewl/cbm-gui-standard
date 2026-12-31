@@ -1,6 +1,6 @@
 # Chris Kewl CBM Text-Based GUI Standard
 
-**Version 1.2**, by Chris Kewl. More at [chriskewl.com](https://chriskewl.com).
+**Version 1.21**, by Chris Kewl. More at [chriskewl.com](https://chriskewl.com).
 
 One set of rules for how my Commodore text-screen programs look, read and behave, so once you know one of
 them, you know them all. It covers the 40 x 25 screen: where things go, what each color means, what each key
@@ -25,12 +25,13 @@ Which file do you need?
 
 | Your setup | File |
 |---|---|
-| C64 Ultimate, Ultimate 64 or Ultimate II+, from its USB stick, SD card or a network folder | [gui-demo-v1.2-softiec.zip](demo/gui-demo-v1.2-softiec.zip): run `guidemo.prg` |
-| VICE with a folder as a drive, SD2IEC, Pi1541 | [gui-demo-v1.2-iec.zip](demo/gui-demo-v1.2-iec.zip) |
-| A 1581 or a `.d81` | [gui-demo-v1.2.d81](demo/gui-demo-v1.2.d81) |
-| A 1541, or anything else that takes a disk image | [gui-demo-v1.2.d64](demo/gui-demo-v1.2.d64) |
+| C64 Ultimate, Ultimate 64 or Ultimate II+, from its USB stick, SD card or a network folder | [gui-demo-v1.21-softiec.zip](demo/gui-demo-v1.21-softiec.zip): run `guidemo.prg` |
+| VICE with a folder as a drive, SD2IEC, Pi1541 | [gui-demo-v1.21-iec.zip](demo/gui-demo-v1.21-iec.zip) |
+| A 1581 or a `.d81` | [gui-demo-v1.21.d81](demo/gui-demo-v1.21.d81) |
+| A 1541, or anything else that takes a disk image | [gui-demo-v1.21.d64](demo/gui-demo-v1.21.d64) |
+| An Ultimate or VICE, as a cartridge with nothing to load | [gui-demo-v1.21.crt](demo/gui-demo-v1.21.crt) |
 
-They all hold the same build. A cartridge isn't ready yet. Keep all the files together, then:
+They all have the same build number. With the zips, keep all the files together. From a disk or an IEC folder:
 
 ```
 LOAD"GUIDEMO",8
@@ -41,7 +42,9 @@ It runs on any C64. An REU makes every screen open at once, and a C64 Ultimate o
 bars and full speed. To see what a program does when something it must have is missing, run `GDHALT`: it acts as
 if there is no REU.
 
-GUI Demo only demonstrates. Its settings, songs, boards and folders are made up, and nothing is saved or dialed.
+GUI Demo only demonstrates. Its songs, boards and folders are made up, and nothing is played or dialed. Its settings
+do save, so you can see how that works: on the disk it started from, or on an Ultimate in `/Flash/saves/` with a
+backup. The file is `guidemo.ini`, plain text you can read and edit.
 
 | | |
 |---|---|
@@ -53,6 +56,10 @@ GUI Demo only demonstrates. Its settings, songs, boards and folders are made up,
 | A dialog box: everything behind it dims | Test Joystick, for 1, 2 or 3 buttons |
 | ![Remove Favorite](images/remove-favorite.png) | ![Help](images/help.png) |
 | Removing a favorite asks first | Help: the page keys are on the key bar |
+| ![About](images/about.png) | ![System Properties](images/system.png) |
+| About: the first page is the same in every program | System Properties, one press from About |
+| ![Backup Saves](images/backup-saves.png) | ![Saved](images/saved.png) |
+| On an Ultimate, settings get a backup | A save says where both copies went |
 
 ## Some of the ideas
 
@@ -72,18 +79,21 @@ You're welcome to. Start with these parts of GUI Demo:
 - The bars and drawing: `scr.c` and `fast.s`
 - The dialog boxes: `dlg.c`
 - The settings rows: `form.c` and `cfg.c`
+- Saving settings, on a disk, an Ultimate or a cartridge: `save.c` and `saveio.s`
+- The About page: `about.c`
 
 ## Building GUI Demo
 
-You need [cc65](https://cc65.github.io) and Python 3 with the `qrcode` module.
+You need [cc65](https://cc65.github.io) and Python 3 with the `qrcode` and `segno` modules.
 
 ```
-pip install qrcode
+pip install qrcode segno
 cd guidemo
 sh build.sh
+sh buildcart.sh
 ```
 
-The files end up in `guidemo/out`. Keep them together: every part carries its build number, and the pre-loader
+The files end up in `guidemo/out`, and the cartridge in `guidemo/out-cart`. Keep the files in `out` together: every part carries its build number, and the pre-loader
 refuses a mix of old and new ones.
 
 ## Programs that use it

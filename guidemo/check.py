@@ -1,6 +1,6 @@
 # a part that calls another must keep its work bytes where the other can't reach
 import re, sys
-m = open('obj/guidemo.map').read()
+m = open((sys.argv[1] if len(sys.argv) > 1 else 'obj') + '/guidemo.map').read()
 def seg(n):
     r = re.search(r'^' + n + r'\s+(\S+)\s+(\S+)', m, re.M)
     return (int(r.group(1), 16), int(r.group(2), 16)) if r else None

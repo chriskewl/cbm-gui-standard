@@ -20,10 +20,13 @@ for rr in range(NC):
     for cc in range(NC):
         pat = tuple(1 if light(2 * rr + dy, 2 * cc + dx) else 0 for dy, dx in ((0, 0), (0, 1), (1, 0), (1, 1)))
         qrb.append(quad[pat])
-# build.txt holds the version and the last build number ("1.2 112"). A new version starts again at build 1.
+# build.txt holds the version and the last build number ("1.2 112"). A new minor version (1.2, 1.3)
+# starts again at build 1; an iteration of it (1.21) keeps counting.
 ver = re.search(r'#define VERSION "(.*?)"', open('src/version.h').read())[1]
 last = open('build.txt').read().split() if os.path.exists('build.txt') else []
-bn = int(last[1]) + 1 if len(last) == 2 and last[0] == ver else 1
+minor = lambda v: v.split('.')[0] + '.' + v.split('.')[1][:1]
+bn = int(last[1]) + 1 if len(last) == 2 and minor(last[0]) == minor(ver) else 1
+if bn > 255: raise SystemExit('Build number over 255: make buildnum a u16 (and the byte at the end of each part) first')
 open('build.txt', 'w').write('%s %d' % (ver, bn))
 now = datetime.datetime.now()
 songs = sorted(set("""After All|Against All Odds|Angel|Anytime|Armageddon|Axel F|Baby I Love You|Bad|Big Love|Billie Jean|Brilliant Disguise|Broken Wings|Be Still My Heart|Boys Of Summer|Careless Whisper|Celebration|Cherish|Christmas Wrapping|Close To Me|Crazy For You|Dancing Queen|Don't You Want Me|Drive|Easy Lover|Eternal Flame|Every Breath You Take|Eye Of The Tiger|Faith|Fame|Flashdance|Footloose|Forever Young|Free Fallin'|Get Here|Ghostbusters|Glory Of Love|Hands To Heaven|Heaven|Heart Of Glass|Hold On|Holding Back|Hungry Heart|I Will Survive|In The Air Tonight|Islands|Jessie's Girl|Jump|Just Like Heaven|Karma Chameleon|Kokomo|Kyrie|La Bamba|Lady In Red|Let It Be|Like A Prayer|Live To Tell|Lovesong|Maneater|Material Girl|Missing You|Money For Nothing|Mr. Roboto|Nikita|Nothing Compares|Never Gonna Give|Nine To Five|One More Night|Open Arms|Our House|Owner Of A Heart|Penny Lane|Physical|Pour Some Sugar|Purple Rain|Push It|Rio|Rock Me|Rosanna|Running Up|Sailing|Say You Say Me|Separate Ways|Shout|Sledgehammer|Smooth Operator|Somebody|Sussudio|Sweet Dreams|Take On Me|Tainted Love|Thriller|Time After Time|Total Eclipse Of The Heart (Long Version)|True|Tubular Bells|Under Pressure|Union Of Snake|Up Where We|Uptown Girl|Vienna|Video Killed|Vogue|Wake Me Up|Walk Like|Waterloo|West End Girls|What's Love|When Doves Cry|White Wedding|Wild Boys|With Or Without|Xanadu|You Spin Me|Young Turks|Your Love|Zoom""".split('|')), key=str.lower)
@@ -35,9 +38,24 @@ def arr(name, xs): return 'const char *const %s[] = {\n    %s };\n' % (name, ',\
 o = ['#include "gui.h"\n']
 o.append('const u8 ckfont[2048] = {\n' + ',\n'.join(','.join('0x%02X' % b for b in ck[i:i + 16]) for i in range(0, 2048, 16)) + '};\n')
 o.append('const u8 qr_n = %d;\nconst u8 qr[] = {\n' % NC + ',\n'.join(','.join('0x%02X' % b for b in qrb[i:i + NC]) for i in range(0, len(qrb), NC)) + '};\n')
+# About's QR code: 25 modules, a white border of 2, half a character down. ck.fnt has the half blocks but not the
+# quarters, so page 1 of About borrows ten of its glyphs for them (about.c) and puts them back
+import segno     # the same code, square for square, as SIDAmp's About: every program shows this one
+aq = segno.make('https://chriskewl.com', error='m', boost_error=False, micro=False)
+am = [[0] * 30] + [[0 if x else 1 for x in row] + [0] for row in aq.matrix_iter(border=2)]     # 1 = white
+HALF = {0: 0x20, 15: 0xA0, 5: 0x61, 10: 0xE1, 12: 0x62, 3: 0xE2}                        # bits: 1 up left, 2 up right, 4 down left, 8 down right
+SLOT = [0x6C, 0x7B, 0x7C, 0x7E, 0x7F, 0xEC, 0xFB, 0xFC, 0xFE, 0xFF]
+PAT = [p for p in range(16) if p not in HALF]; code = {**HALF, **dict(zip(PAT, SLOT))}
+def glyph(p):
+    up = (0xF0 if p & 1 else 0) | (0x0F if p & 2 else 0); dn = (0xF0 if p & 4 else 0) | (0x0F if p & 8 else 0)
+    return [up] * 4 + [dn] * 4
+aqb = [code[am[r][c] | am[r][c + 1] << 1 | am[r + 1][c] << 2 | am[r + 1][c + 1] << 3] for r in range(0, 30, 2) for c in range(0, 30, 2)]
+def bl(name, xs): return 'const u8 %s[] = { %s };\n' % (name, ','.join('0x%02X' % x for x in xs))
+open('src/aboutqr.c', 'w').write('#include "gui.h"\n#pragma rodata-name ("OVRO5")\n' + bl('aqr', aqb) + bl('aq_slot', SLOT)
+    + bl('aq_quad', sum((glyph(p) for p in PAT), [])) + bl('aq_ck', sum((list(ck[s * 8:s * 8 + 8]) for s in SLOT), [])))
 o.append('const char *const builddate = "%s";\nconst char *const buildtime = "%s";\nconst u8 buildnum = %d;\n' % (now.strftime('%Y-%m-%d'), now.strftime('%H:%M'), bn & 255))
 # the build line: a public release (PUBLIC=1 sh build.sh) shows only the date and time here; About always has the number
-o.append('const char *const buildline = "%s%s";\n' % ('' if os.environ.get('PUBLIC') else 'Build %d ' % (bn & 255), now.strftime('%Y-%m-%d %H:%M')))
+o.append('const char *const buildline = "%s%s";\n' % ('' if os.environ.get('PUBLIC') else 'Build %d ' % bn, now.strftime('%Y-%m-%d %H:%M')))
 o.append(arr('songs', songs) + 'const u8 nsongs = %d;\n' % len(songs))
 # the folder names are only shown by the folder picker, so they live in its part (a file of their own: see addbbs.c)
 open('src/artists.c', 'w').write('#include "gui.h"\n#pragma rodata-name ("OVRO3")\n' + arr('artists', artists) + 'const u8 nartists = %d;\n' % len(artists))

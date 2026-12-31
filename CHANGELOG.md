@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.21 (2026-12-31)
+
+- Settings are saved in a safer place on an Ultimate: `/Flash/saves/` on its Flash Disk, with a backup in the program's own folder, or for a cartridge on the SD card or a USB stick. If the Flash copy is gone, the newest backup is put back. A program started from a disk still saves on that disk.
+- New setting, Backup Saves, on by default. Turning it off asks first.
+- A save says where the copies went (Saved: Flash, Backup on /SD), or why it failed (Can't Save: Write Protected).
+- An older program leaves a newer program's settings file alone.
+- About: the first page is laid out the same in every program, with a QR code for chriskewl.com, the build number and date, and a System button.
+- New page, System Properties: the facts about the program and the computer, for bug reports. It takes the place of the page called This Program and This Machine.
+- Build numbers keep counting through the small steps like 1.21, and start again at 1 at the next minor or major version.
+- A file that loads with its end missing is loaded again, up to 3 tries.
+- New section, Working with an Ultimate: what to watch out for on official firmware.
+- The cartridge is a GMod2 `.crt`, and GUI Demo has one now.
+- GUI Demo is v1.21 (build 147). Its Config really saves.
+
 ## After 1.2 (2026-12-29)
 
 Small fixes to the text. The version stays 1.2.

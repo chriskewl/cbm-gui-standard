@@ -80,6 +80,13 @@ static const char *const fpk24[] = { "RETURN", "Open", "\x06", "Cancel", 0 };
 u8 o_folderpick(char *path, const char *t)
 {
     u8 sel = 0, k, n, ond = 0, i;
+    if (!has_uci) {
+        /* the picker reads its folders through the Ultimate */
+        static const char *ok[1] = { "OK" };
+        dialog(LTRED, "Needs an Ultimate", "The Folder Picker needs a C64 Ultimate or Ultimate 64.",
+               "Turn on the Command Interface in the Ultimate menu.", 0, 1, ok, 0);
+        return 0;
+    }
     strcpy(fp_path, path);
     fp_drive = 1;
     for (i = 0; i < ndrives; ++i) {
@@ -180,63 +187,57 @@ fav:
     }
 }
 
-/* ---------------- About ---------------- */
+/* ---------------- System Properties, behind the button in About ---------------- */
+extern u8 sv_mode;
 static void arow(u8 r, const char *l, const char *v)
 {
     put(r, 3, l, LTGRAY);
     put(r, 20, v, WHITE);
 }
 
-void o_about(void)
+/* the technical side, for bug reports */
+extern u8 cached[];
+void o_sysprops(void)
 {
-    static const char *const ak[8] = { 0, 0, 0, 0, 0, 0, "Back", 0 };
     char b[30];
-    u8 k, p = 0;
-    for (;;) {
-        newscreen("About");
-        keybar((const char **)ak, 0);
-        one_row = 1; clrrows(23, 24); put(24, 31, "F6", CYAN | REV); put(24, 34, "Back", WHITE);   /* Back goes at the right end */
-        pagekeys(p, 1);
-        if (p == 0) {
-            put(3, 1, "This Program", WHITE);
-            arow(5, "Program", "GUI Demo");
-            arow(6, "Version", VERSION);
-            strcpy(b, utoa_(buildnum)); arow(7, "Build Number", b);
-            strcpy(b, builddate); strcat(b, " "); strcat(b, buildtime);
-            arow(8, "Build Date", b);
-            arow(9, "By", "Chris Kewl");
-            put(11, 1, "This Machine", WHITE);
-            arow(13, "Computer", has_uci ? "Ultimate (UCI On)" : "C64");
-            strcpy(b, utoa_(mhz)); strcat(b, mhz > 1 ? " MHz Turbo" : " MHz");
-            arow(14, "CPU", b);
-            if (has_reu) {
-                if (reu_kb >= 1024) { strcpy(b, utoa_(reu_kb >> 10)); strcat(b, " MB"); }
-                else { strcpy(b, utoa_(reu_kb)); strcat(b, " KB"); }
-            } else strcpy(b, "None");
-            arow(15, "REU", b);
-            strcpy(b, "$D400  "); strcat(b, sidchip == 0 ? "6581" : (sidchip == 1 ? "8580" : "Unknown"));
-            arow(16, "SID 1", b);
-            strcpy(b, "Drive "); strcat(b, utoa_(device));
-            arow(17, "Program Drive", b);
-            arow(18, "Video", ntsc ? "NTSC" : "PAL");
-            put(20, 3, "Shown in crash and bug reports.", DKGRAY);
-        } else {
-            put(3, 1, "About GUI Demo", WHITE);
-            put(5, 3, "Every part of the Chris Kewl", LTGRAY);
-            put(6, 3, "CBM Text-Based GUI Standard,", LTGRAY);
-            put(7, 3, "live on a real C64.", LTGRAY);
-            put(9, 3, "by Chris Kewl", WHITE);
-            put(10, 3, "chriskewl.com", CYAN);
-            put(12, 1, "Credits", WHITE);
-            arow(14, "Font", "ck.fnt, Chris Kewl");
-            arow(15, "Built With", "cc65");
-            arow(16, "Model", "SIDAmp");
-        }
-        sect_set(0, p ? "Page 2/2" : "Page 1/2", 0); section();
-        for (;;) {
-            k = getkey();
-            if (k == K_F6 || k == K_BACK || k == K_STOP) { sound(S_BACK); return; }
-            if (((k == '+' || k == K_RIGHT) && !p) || ((k == '-' || k == K_LEFT) && p)) { p ^= 1; sound(S_MOVE); break; }
-        }
-    }
+    u8 k;
+    msg_clear();
+    newscreen("System Properties");
+    one_row = 1; clrrows(23, 24); putch(24, 33, 0x1F | 0x80, CYAN); put(24, 35, "Back", WHITE);
+    put(3, 1, "This Program", WHITE);
+    arow(5, "Program", "GUI Demo");
+    arow(6, "Version", VERSION);
+    strcpy(b, utoa_(buildnum)); arow(7, "Build Number", b);
+    strcpy(b, builddate); strcat(b, " "); strcat(b, buildtime);
+    arow(8, "Build Date", b);
+#ifdef CART
+    arow(9, "Settings", sv_mode ? "/Flash/saves" : "This Cartridge");
+#else
+    arow(9, "Settings", sv_mode ? "/Flash/saves" : "This Disk");
+#endif
+    put(11, 1, "This Computer", WHITE);
+    arow(13, "Computer", has_uci ? "Ultimate (UCI On)" : "C64");
+    strcpy(b, utoa_(mhz)); strcat(b, mhz > 1 ? " MHz Turbo" : " MHz");
+    arow(14, "CPU", b);
+    if (has_reu) {
+        if (reu_kb >= 1024) { strcpy(b, utoa_(reu_kb >> 10)); strcat(b, " MB"); }
+        else { strcpy(b, utoa_(reu_kb)); strcat(b, " KB"); }
+    } else strcpy(b, "None");
+    arow(15, "REU", b);
+    strcpy(b, "$D400  "); strcat(b, sidchip == 0 ? "6581" : (sidchip == 1 ? "8580" : "Unknown"));
+    arow(16, "SID 1", b);
+#ifdef CART
+    arow(17, "Program Drive", "Cartridge");
+#else
+    strcpy(b, "Drive "); strcat(b, utoa_(device));
+    arow(17, "Program Drive", b);
+#endif
+    arow(18, "Video", ntsc ? "NTSC" : "PAL");
+    sect_set(0, "System", 0); section();
+    do k = getkey(); while (k != K_F6 && k != K_BACK && k != K_STOP);
+    sound(S_BACK);
+#ifndef CART
+    if (!cached[5]) msg(R_ALERT, "Loading: About");
+#endif
 }
+

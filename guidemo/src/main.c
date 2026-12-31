@@ -5,6 +5,7 @@
 void nmi_setup(void);
 void snd_setup(void);
 void settings_init(void);
+extern u8 sv_role;             /* form.c: settings were put back from a backup */
 
 typedef struct { const char *name; u8 place; const char *hint; } mitem;
 static const mitem items[] = {
@@ -30,7 +31,7 @@ static const mitem items[] = {
     { "Screensaver", 0, "Starts the screensaver now." },
     { "Crash Screen", 0, "A test crash report with a QR code." },
     { "Help", 1, "Help pages: the keys." },
-    { "About", 1, "This program and this machine." },
+    { "About", 1, "This program and this computer." },
     { "Quit", 0, "Asks first, then resets the C64." },
 };
 #define NITEMS (sizeof(items) / sizeof(items[0]))
@@ -169,6 +170,7 @@ void mainmenu(void)
 {
     u8 sel = 0, k, n, i;
     m_draw(sel);
+    if (sv_role) msg(sv_role, (char *)workmem + AT_OVS);
     for (;;) {
         k = getkey();
         n = sel;

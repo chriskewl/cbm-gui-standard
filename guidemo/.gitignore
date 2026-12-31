@@ -1,3 +1,7 @@
 out/
 obj/
+out-cart/
+obj-cart/
 src/data.c
+src/aboutqr.c
+__pycache__/

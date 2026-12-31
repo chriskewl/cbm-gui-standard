@@ -279,8 +279,8 @@ static void compare(void)
 }
 
 /* ---- finding the files: the start drive, drives 8-15, then the folders through the Ultimate's DOS ---- */
-static const char *const fname[5] = { "GDMAIN.OBJ", "GDCFG.OBJ", "GDLIST.OBJ", "GDPICK.OBJ", "GDMISC.OBJ" };
-static const char *const flabel[5] = { " (MAIN PROGRAM)", " (SETTINGS)", " (LISTS)", " (FOLDERS)", " (DIALOGS)" };
+static const char *const fname[6] = { "GDMAIN.OBJ", "GDCFG.OBJ", "GDLIST.OBJ", "GDPICK.OBJ", "GDMISC.OBJ", "GDSAVE.OBJ" };
+static const char *const flabel[6] = { " (MAIN PROGRAM)", " (SETTINGS)", " (LISTS)", " (FOLDERS)", " (DIALOGS)", " (SAVING)" };
 static u8 hdr[2], lerr;
 static char wpath[100];
 static u16 wvisits;
@@ -361,6 +361,19 @@ static const char *const hints[2] = { "/ftp/CBM Folder/guidemo/softiec/", "/ftp/
 
 static void kset(const char *s, u8 dev) { strcpy((char *)kname, s); klen = strlen(s); kdev = dev; }
 
+#ifdef CART
+#include "cartlen.h"
+extern u8 *csrc, *cdst;
+extern u16 clen;
+extern u8 cbank;
+#pragma zpsym ("csrc")
+#pragma zpsym ("cdst")
+#pragma zpsym ("clen")
+#pragma zpsym ("cbank")
+extern u8 cart_code[], cart_end[];
+static const u16 flen[6] = CARTLENS;
+static const u8 fbank[6] = { 3, 9, 10, 11, 12, 13 };
+#endif
 static u8 find(void)
 {
     u8 d;
@@ -369,13 +382,15 @@ static u8 find(void)
     for (d = 8; d < 16; ++d) if (d != device) { kdev = d; if (!kprobe()) { device = d; return 1; } }
     if (!uci) return 0;
     dosload = 1;
-    for (d = 0; d < 2; ++d) if (cdto(hints[d]) && files_here()) { strcpy(wpath, hints[d]); return 1; }
     /* the folder the file browser ran us from (firmware with COPY_UI_PATH) */
     dos(0x15); uptr = (u8 *)wpath; uci_do();
     if (ok00() && ucount && ucount < 98) {
         wpath[ucount] = 0;
         if (cdto(wpath) && files_here()) return 1;
     }
+#ifndef NOHINTS
+    for (d = 0; d < 2; ++d) if (cdto(hints[d]) && files_here()) { strcpy(wpath, hints[d]); return 1; }
+#endif
     strcpy(wpath, "/"); wvisits = 0;
     return walk(0);
 }
@@ -384,6 +399,11 @@ static void locate(void)
 {
     const char *p = wpath, *q;
     u8 n, ok;
+#ifdef CART
+    memcpy((void *)0x0340, cart_code, cart_end - cart_code);
+    bline(B_OK, "GMOD2 CARTRIDGE");
+    return;
+#endif
     busy("LOOKING FOR THE PROGRAM FILES");
     ok = find();
     spin_off();
@@ -415,6 +435,12 @@ static void locate(void)
 /* ---- loading. Every file ends with its version and build number, so a mix of old and new files is caught ---- */
 static u8 getfile(u8 n, u16 to)
 {
+#ifdef CART
+    csrc = (u8 *)0x8000; cdst = (u8 *)to; cbank = fbank[n]; clen = flen[n];
+    ((void (*)(void))0x0340)();
+    kend = to + flen[n];
+    return 1;
+#endif
     if (!dosload) {
         kset(fname[n], device); kaddr = to;
         lerr = kload();
@@ -433,14 +459,19 @@ static u8 getfile(u8 n, u16 to)
 
 static void part(u8 n, u16 to)
 {
-    u8 ok, b, v;
+    u8 ok, b, v, t = 0;
     strcpy(bb, "LOADING "); strcat(bb, fname[n]); strcat(bb, flabel[n]);
     if (n) busy(bb); else { bb[7 + 11] = 0; busy(bb); }           /* (the long label only fits once it's done) */
-    ok = getfile(n, to);
+    do {                                /* the Ultimate's IEC drive, reading over FTP, now and then ends a file early and says all is well: again */
+        ok = getfile(n, to);
+        b = PEEK(kend - 1); v = PEEK(kend - 2) == VERTAG;        /* build numbers start again with each version */
+    } while (++t < 3 && (ok ? !v : (lerr != 4 && lerr != 5 && lerr != 30)));
     spin_off();
-    b = PEEK(kend - 1); v = PEEK(kend - 2) == VERTAG;            /* build numbers start again with each version */
     if (ok && v && b == BUILD) {
         strcpy(bb, "LOADED "); strcat(bb, fname[n]); strcat(bb, n ? flabel[n] : (const char *)" (MAIN)");
+#ifndef PUBLIC
+        while (--t) strcat(bb, "*");                             /* test builds: a star for each extra try */
+#endif
         bline(B_OK, bb);
         if (n) reu_xfer(to, n, kend - 2 - to, 0x90);
         return;
@@ -482,7 +513,7 @@ void preload(void)
     check();
     compare();
     locate();
-    if (reu_kb >= 512) for (i = 1; i < 5; ++i) part(i, PARTBUF);
+    if (reu_kb >= 512) for (i = 1; i < 6; ++i) part(i, PARTBUF);
     part(0, 0x0801);
     /* the turbo, last of all */
     turbo_on();

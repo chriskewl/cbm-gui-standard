@@ -6,11 +6,11 @@
 /* ---- key capture ---- */
 static const char *const keyact[4] = { "Pause", "Next Song", "Previous Song", "Favorite" };
 
+#define b ((char *)workmem + AT_OVS)     /* (no other part runs while a key is set) */
 u8 capture(u8 a)
 {
     u8 r = 2 + (19 - 9) / 2, k, j, old;
     static const char *lab[2] = { "Swap", "Cancel" };
-    char b[40];
     dlg_open();
     box(r, 9, "Press a Key", YELLOW);
     strcpy(b, "Press the new key for "); strcat(b, keyact[a]); strcat(b, ".");
@@ -55,6 +55,8 @@ u8 capture(u8 a)
     msg(R_DONE, b);
     return 1;
 }
+
+#undef b
 
 /* ---- actions ---- */
 static u8 conn_ok;
@@ -125,6 +127,9 @@ static const frow crow[] = {
     { F_BLANK },
     { F_ACT, "Test Connection", (void *)act_test, 0, 0, 0, 0, "RETURN tries the connection now." },
 
+    { F_HEAD, "Saving" },               /* (its row is 6 above List Edge: edgerows) */
+    { F_CHK, "Backup Saves", &S.backup, 0, 0, 0, 0, "RETURN or fire turns it on or off." },
+
     { F_HEAD, "Look" },
     { F_DROP, "Screensaver", &S.saver, OP(o_saver), 0, 3, 0, "RETURN or fire opens the list." },
     { F_NUM, "Saver Delay", &S.saverdelay, OP(o_delay), 0, 4, 1, "Left and right: Off, 1 to 10 Min.", 1 },
@@ -169,8 +174,10 @@ static const frow crow[] = {
     { F_NOTE | F_FAST, "Gray settings need a fast CPU." },
 };
 #define NROWS (sizeof(crow) / sizeof(crow[0]))
-static u8 gfirst[8], gcount[8], ngroups;
-static u8 gsk[8], nsk;       /* rows left out before each group and in all: a note that doesn't apply, and the blank row over it */
+#pragma bss-name (push, "BSS")
+static u8 gfirst[9], gcount[9], ngroups;
+static u8 gsk[9], nsk;       /* rows left out before each group and in all: a note that doesn't apply, and the blank row over it */
+#pragma bss-name (pop)
 static const char *const cfgkeys[8] = { "Save", "Undo", "Back", "Help", 0, 0, 0, 0 }   /* About and Quit belong to the main screens */;
 
 /* ---- changed settings: a yellow * beside them, F3 Undo puts one back ---- */
@@ -260,8 +267,10 @@ static void cfg_bars(u8 sel)            /* the scroll bar, the hint and the stat
     section();
 }
 
+static u8 edgerows(void);
 static void cfg_page(u8 sel)
 {
+    edgerows();                         /* (again: another part may have reloaded this one) */
     clrrows(2, R_HINT);
     cfg_rows(top, top + VIS - 1, sel);
     cfg_bars(sel);
@@ -321,12 +330,15 @@ static void go_to(u8 from, u8 to, u8 t)
 
 /* In Border needs a turbo, and its two rows (right after List Edge) are gray without it */
 static u8 edge;
+extern u8 sv_mode;
+u8 saving(u8 what);
 static u8 edgerows(void)
 {
     frow *f = (frow *)crow + edge;
     u8 v = S.listedge == 3 ? 0 : ROW_OFF, o = f[1].fmt;
     f->max = BB_CAN ? 4 : 3;
     f[1].fmt = f[2].fmt = v;
+    f[-6].fmt = sv_mode ? 0 : ROW_OFF;  /* Backup Saves: from a disk there is just the disk */
     return v != o;
 }
 
@@ -347,7 +359,6 @@ void o_config(void)
     top = 0;
     sel = next_sel(0, 1);
 redraw:
-    edgerows();                         /* (again: another part may have reloaded this one) */
     newscreen("Config");
     cfg_keys(sel);
     cfg_page(sel);
@@ -398,6 +409,7 @@ redraw:
             i = next_sel(sel, n == FK_NEXT ? 1 : -1);
             if (i != 255) { go_to(sel, i, top_for(i)); sel = i; }
         }
+        if (crow[sel].val == &S.backup && !S.backup) { if (!saving(2)) S.backup = 1; }
         crow_draw(sel, 1);
         if (edgerows()) { crow_draw(edge + 1, 0); crow_draw(edge + 2, 0); }
         cfg_keys(sel);
