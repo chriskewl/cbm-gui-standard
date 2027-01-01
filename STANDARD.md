@@ -523,7 +523,7 @@ Every program with favorites handles them the same way.
 - **\*** on a favorite asks first, in every list: a Confirm dialog box titled “Remove Favorite”, the item’s name in white, a blank row, “Are you sure you wish to remove this from Favorites?” in light gray, then Remove / Keep with the highlight on Keep. Afterward the status bar says Removed: After All.
 - **The setting:** “Ask to Remove”, a checkbox in Config’s Favorites group, on by default. Its hint: “Ask before \* removes a favorite.” With it off, \* removes at once.
 - **The full list** marks each favorite with a red heart in the blank column before its name. F4 says Favs, dark gray when there are none.
-- **On an item’s own screen** (Now Playing), a favorite shows as a heart and the word Favorite, or Fav, in the middle of the status bar. Each program uses the one that always fits. \* adds and removes there too, asking the same way; F4 does nothing, and Help lists \*.
+- **On an item’s own screen** (Now Playing), a favorite shows as a heart and the word Favorite, or Fav, in the middle of the status bar. Each program uses the one that always fits. \* adds and removes there too, asking the same way, and Help lists \*. F4 is free for the program’s own job, but it never changes favorites. \* does that.
 - **The favorites view** (F4) is titled with the list’s name, then Favorites: “Playlist: Favorites”, “Games: Favorites”. It has no hearts, because everything in it is a favorite, and F4 says List. The same item stays selected going in and out when it is in both. Removing the last favorite goes back to the full list.
 
 ### Screens with their own job
@@ -676,6 +676,7 @@ One build runs on everything: the program finds out what the machine has and use
 
 - **One build for every device.** The disks and the IEC folders hold the same files, and the program decides at run time. The cartridge is the same source and the same build number, built once more, because its parts come from the cartridge and not from a drive.
 - **Degrade, don’t fail.** Without the REU or the Ultimate, the feature that needs it goes quiet or dims its key, and the program says why once.
+- **What a stock C64 gets.** Say in one sentence what the program is for. That has to work on a stock C64, even if it’s slower there. Everything else can need an REU, unless it costs almost nothing.
 - **Settings can name a feature the machine lacks** (Music Drive: Ultimate with no REU): the program falls back and keeps the setting for the machine that has it.
 - **Test order:** VICE first, then a real C64 Ultimate, then testers.
 
@@ -690,6 +691,7 @@ The file the user starts is a small pre-loader. It looks at the machine first, a
 5. **Turbo on, last of all,** then the speed is measured and shown (CPU: 64 MHZ). Loading always runs at normal speed, because a real drive needs exact timing.
 6. **Start the program.** It gets everything the pre-loader found and doesn’t check again. The finished screen stays up 1 second, or 2 if there was a WARN; nothing waits for a key.
 
+- **The main job is never interrupted to load a screen.** A key whose screen would have to load from a drive right then is gray, cap and word, until the job is done (a song, a call, a file transfer). With an REU it’s never gray for this reason. Help for the screen you’re on always works, because it loads together with that screen.
 - **Turbo comes late on an Ultimate.** It keeps the turbo off for about 2.6 seconds after it starts a program, whatever the program asks for. Step 5 waits for it, up to 3.5 seconds from the start.
 - **Nothing is drawn in the borders until the turbo is on,** about 3 seconds after an Ultimate starts the program. Drawn sooner, border bars flicker until it arrives. The screen itself, all 40 x 25 characters, can be drawn right away. The program measures the speed to know the turbo is on; it never just counts seconds. If the turbo doesn’t come on, the borders stay empty.
 - **A program that can’t run without turbo** checks the speed in step 2, so nobody sits through a load only to be told no. It turns the turbo off again to load, and back on in step 5.
@@ -752,7 +754,7 @@ Every release has at least these five, except for Ultimate-only programs (below)
 - [ ] Make the GitHub repo (chriskewl/\<program>).
 - [ ] Chris makes a **crash-tagged** short link for it: `s.chriskewl.com/<code>`, which opens our crash report page for that program.
 - [ ] Put the short code in the program’s crash screen and test it: scan the QR from a real crash screen and check that our crash report page opens with the details filled in.
-- [ ] Short codes so far: SIDAmp (sidamp-cbm) = 63ba.
+- [ ] Short codes so far: SIDAmp (sidamp-cbm) = 63ba, GUI Demo (cbm-gui-standard) = 8a6d.
 
 ## Sound alerts
 

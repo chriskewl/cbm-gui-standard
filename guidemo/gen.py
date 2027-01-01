@@ -6,7 +6,7 @@ ck = open('ck.fnt', 'rb').read()[2:]
 assert len(ck) == 2048
 # the C64 character for each 2 x 2 pattern (top left, top right, bottom left, bottom right)
 quad = {(0, 0, 0, 0): 0x20, (0, 0, 0, 1): 0x6C, (0, 0, 1, 0): 0x7B, (0, 0, 1, 1): 0x62, (0, 1, 0, 0): 0x7C, (0, 1, 0, 1): 0xE1, (0, 1, 1, 0): 0xFF, (0, 1, 1, 1): 0xFE, (1, 0, 0, 0): 0x7E, (1, 0, 0, 1): 0x7F, (1, 0, 1, 0): 0x61, (1, 0, 1, 1): 0xFC, (1, 1, 0, 0): 0xE2, (1, 1, 0, 1): 0xFB, (1, 1, 1, 0): 0xEC, (1, 1, 1, 1): 0xA0}
-url = 'https://s.chriskewl.com/63ba?e='; det = '0.0T0-00-ZZ-DEAD-000000-FF-00'
+url = 'https://s.chriskewl.com/8a6d?e='; det = '0.0T0-00-ZZ-DEAD-000000-FF-00'
 q = qrcode.QRCode(error_correction=qrcode.constants.ERROR_CORRECT_L, border=0)
 q.add_data(QRData(url.encode(), mode=MODE_8BIT_BYTE)); q.add_data(QRData(det.encode(), mode=MODE_ALPHA_NUM)); q.make(fit=True)
 M = q.get_matrix(); n = len(M); Q = 2; N = n + 2 * Q; NC = (N + 1) // 2

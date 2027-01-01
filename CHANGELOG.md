@@ -1,5 +1,14 @@
 # Changelog
 
+## After 1.22 (2027-01-01)
+
+Small additions. The version stays 1.22, and the v1.22 downloads are unchanged.
+
+- F4 on an item's own screen (Now Playing) is free for the program's own job. It never changes favorites: `*` does that.
+- The main job is never interrupted to load a screen. A key whose screen would have to load from a drive right then is gray until the job is done. With an REU it's never gray for this reason.
+- What a stock C64 gets: the one thing the program is for has to work there, even if it's slower. Everything else can need an REU, unless it costs almost nothing.
+- GUI Demo has its own crash link, `s.chriskewl.com/8a6d`. It's in the source here. The v1.22 downloads are from before this, so they still use SIDAmp's.
+
 ## 1.22 (2027-01-01)
 
 - Saving on an Ultimate is simpler. Save (F1) goes to its Flash Disk only. This replaces v1.21's automatic backup.

@@ -41,7 +41,7 @@ void o_crash(void)
     cput(7, c, "Can't scan?", LTGRAY);
     cput(8, c, "Type details at:", LTGRAY);
     cput(10, c, "s.chriskewl.com", CYAN);
-    cput(11, c, "/63ba", CYAN);
+    cput(11, c, "/8a6d", CYAN);
     i = 3 + n - 2 - 6;
     /* the same rows as the report page's form: names orange, values light red (Chris) */
     {
