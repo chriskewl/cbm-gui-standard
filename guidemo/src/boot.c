@@ -169,21 +169,29 @@ static void reu_xfer(u16 c64, u8 bank, u16 len, u8 cmd)
 
 static u8 rb;
 
+static u16 reu_size(void)
+{
+    u8 i = 0;
+    /* write each bank's number into it; small REUs wrap, so bank 0 ends up holding 256 - banks */
+    do { rb = i; reu_xfer((u16)&rb, i, 1, 0x90); ++i; } while (i);
+    rb = 0xEE;
+    reu_xfer((u16)&rb, 0, 1, 0x91);
+    return rb ? (u16)(256 - rb) * 64 : 16384;
+}
+
 static void check_reu(void)
 {
-    u8 i;
+    u8 n = 4;
+    u16 k;
     /* its address registers hold what is written */
     POKE(0xDF02, 0x55); POKE(0xDF03, 0xAA);
     if (PEEK(0xDF02) != 0x55 || PEEK(0xDF03) != 0xAA) return;
     POKE(0xDF02, 0xAA); POKE(0xDF03, 0x55);
     if (PEEK(0xDF02) != 0xAA || PEEK(0xDF03) != 0x55) return;
     reu = 1;
-    /* write each bank's number into it; small REUs wrap, so bank 0 ends up holding 256 - banks */
-    i = 0;
-    do { rb = i; reu_xfer((u16)&rb, i, 1, 0x90); ++i; } while (i);
-    rb = 0xEE;
-    reu_xfer((u16)&rb, 0, 1, 0x91);
-    reu_kb = rb ? (u16)(256 - rb) * 64 : 16384;
+    frames(ntsc ? 30 : 25);      /* on an Ultimate II+ a byte written right after the start can be stored wrong: wait half a second */
+    k = reu_size();
+    do { reu_kb = k; k = reu_size(); } while (k != reu_kb && --n);      /* until two in a row agree */
 }
 
 static const u8 speeds[] = { 1, 2, 3, 4, 6, 8, 10, 12, 14, 16, 20, 24, 32, 40, 48, 64 };

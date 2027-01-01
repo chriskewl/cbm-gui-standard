@@ -692,6 +692,7 @@ The file the user starts is a small pre-loader. It looks at the machine first, a
 6. **Start the program.** It gets everything the pre-loader found and doesn’t check again. The finished screen stays up 1 second, or 2 if there was a WARN; nothing waits for a key.
 
 - **The main job is never interrupted to load a screen.** A key whose screen would have to load from a drive right then is gray, cap and word, until the job is done (a song, a call, a file transfer). With an REU it’s never gray for this reason. Help for the screen you’re on always works, because it loads together with that screen.
+- **Give the REU a moment.** On an Ultimate II+, a byte written to the REU right after a program starts can be stored wrong. Wait half a second before using it, and measure its size twice.
 - **Turbo comes late on an Ultimate.** It keeps the turbo off for about 2.6 seconds after it starts a program, whatever the program asks for. Step 5 waits for it, up to 3.5 seconds from the start.
 - **Nothing is drawn in the borders until the turbo is on,** about 3 seconds after an Ultimate starts the program. Drawn sooner, border bars flicker until it arrives. The screen itself, all 40 x 25 characters, can be drawn right away. The program measures the speed to know the turbo is on; it never just counts seconds. If the turbo doesn’t come on, the borders stay empty.
 - **A program that can’t run without turbo** checks the speed in step 2, so nobody sits through a load only to be told no. It turns the turbo off again to load, and back on in step 5.
