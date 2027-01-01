@@ -1,9 +1,9 @@
-/* overlays: five parts share one slot and load from disk when needed */
+/* overlays: six parts share one slot and load from disk when needed */
 #include "gui.h"
 #include <cbm.h>
 
 u8 cur_ov;
-const char *const ovname[6] = { 0, "GDCFG.OBJ", "GDLIST.OBJ", "GDPICK.OBJ", "GDMISC.OBJ", "GDSAVE.OBJ" };
+const char *const ovname[7] = { 0, "GDCFG.OBJ", "GDLIST.OBJ", "GDPICK.OBJ", "GDMISC.OBJ", "GDSAVE.OBJ", "GDABOUT.OBJ" };
 #define sa ((char *)workmem + AT_OVS)
 #define sb (sa + 40)
 
@@ -13,11 +13,11 @@ u8 o_colorpick(const char *t, const char *q, u8 cur); u8 o_settime(void);
 u8 o_input_box(const char *t, const char *q, char *buf, u8 max, const char *ok); void o_testjoy(void);
 
 /* with an REU the pre-loader puts every part there, so a part comes back in a blink */
-u8 cached[6];
+u8 cached[7];
 #define OVSTART 0xB000
 /* each part's real length: a fetch must not write over the work bytes of the part that called it */
 extern char _OVRO3_RUN__[], _OVRO3_SIZE__[], _OVRO4_RUN__[], _OVRO4_SIZE__[], _OVBS5_RUN__[], _OVBS5_SIZE__[];
-extern const u16 ovend[6];              /* where each whole part ends in memory (ovtab.s) */
+extern const u16 ovend[7];              /* where each whole part ends in memory (ovtab.s) */
 void reu_part(u8 n, u8 cmd)
 {
     u16 len = ovend[n] - 2 - OVSTART;
@@ -141,17 +141,18 @@ u8 folderpick(char *p, const char *t)
     back(o);
     return r;
 }
-/* part 5: at the start, saving, turning the backup off (save.c). Its message is in sa */
+/* part 5: at the start, saving, the backup (save.c). Its message is in sa */
 u8 o_saving(u8 what);
 u8 sv_mode;
 u8 saving(u8 what) { u8 o = cur_ov, r = 0; if (go(5)) r = o_saving(what); back(o); return r; }
 u8 np_i;
 void o_nowplaying(void);
 void nowplaying(void) { u8 o = cur_ov; if (go(3)) o_nowplaying(); back(o); }
-void o_about(void);
+/* part 6: 0 About, 1 Test Connection, 2 Default Keys */
+void o_extra(u8 n);
+void extra(u8 n) { u8 o = cur_ov; if (go(6)) o_extra(n); back(o); }
 void o_sysprops(void);
 void sysprops(void) { u8 o = cur_ov; if (go(3)) o_sysprops(); back(o); }
-void about(void) { u8 o = cur_ov; if (go(5)) o_about(); back(o); }
 void crash(void) { u8 o = cur_ov; if (go(4)) o_crash(); back(o); }
 void missing(void) { u8 o = cur_ov; if (go(4)) o_missing(); back(o); }
 void messages(void) { u8 o = cur_ov; if (go(4)) o_messages(); back(o); }

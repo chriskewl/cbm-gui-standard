@@ -12,14 +12,14 @@ for f in main scr input dlg edit form screens hw data artists cfg lists addbbs p
 done
 cc65 -t c64 -Or -DCART -I src -o obj-cart/ovl.s src/ovl.c
 ca65 -t c64 -o obj-cart/ovl.o obj-cart/ovl.s
-for f in low load fast border snd ovtab; do ca65 -t c64 -o obj-cart/$f.o src/$f.s; done
+for f in low load fast border snd restart ovtab; do ca65 -t c64 -DCART -o obj-cart/$f.o src/$f.s; done
 ca65 -t c64 -DINMAIN -o obj-cart/cart.o src/cart.s
 ld65 -C gd.cfg -Ln obj-cart/guidemo.lbl -m obj-cart/guidemo.map -o out-cart/gdmain.obj obj-cart/*.o c64.lib
 python3 check.py obj-cart
 BN=$(($(cut -d" " -f2 build.txt) & 255)); VT=$(($(cut -d" " -f1 build.txt | tr -cd 0-9) & 255)); BD=$(sed -n 's/.*builddate = "\(.*\)";/\1/p' src/data.c); BT=$(sed -n 's/.*buildtime = "\(.*\)";/\1/p' src/data.c)
-cd out-cart; mv gdmain.obj.1 gdcfg.obj; mv gdmain.obj.2 gdlist.obj; mv gdmain.obj.3 gdpick.obj; mv gdmain.obj.4 gdmisc.obj; mv gdmain.obj.5 gdsave.obj
+cd out-cart; mv gdmain.obj.1 gdcfg.obj; mv gdmain.obj.2 gdlist.obj; mv gdmain.obj.3 gdpick.obj; mv gdmain.obj.4 gdmisc.obj; mv gdmain.obj.5 gdsave.obj; mv gdmain.obj.6 gdabout.obj
 L=""
-for f in gdmain gdcfg gdlist gdpick gdmisc gdsave; do
+for f in gdmain gdcfg gdlist gdpick gdmisc gdsave gdabout; do
   printf "\\$(printf %03o $VT)\\$(printf %03o $BN)" >> $f.obj
   L="$L$(($(stat -c %s $f.obj) - 2)), "
 done

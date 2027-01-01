@@ -279,8 +279,8 @@ static void compare(void)
 }
 
 /* ---- finding the files: the start drive, drives 8-15, then the folders through the Ultimate's DOS ---- */
-static const char *const fname[6] = { "GDMAIN.OBJ", "GDCFG.OBJ", "GDLIST.OBJ", "GDPICK.OBJ", "GDMISC.OBJ", "GDSAVE.OBJ" };
-static const char *const flabel[6] = { " (MAIN PROGRAM)", " (SETTINGS)", " (LISTS)", " (FOLDERS)", " (DIALOGS)", " (SAVING)" };
+static const char *const fname[7] = { "GDMAIN.OBJ", "GDCFG.OBJ", "GDLIST.OBJ", "GDPICK.OBJ", "GDMISC.OBJ", "GDSAVE.OBJ", "GDABOUT.OBJ" };
+static const char *const flabel[7] = { " (MAIN PROGRAM)", " (SETTINGS)", " (LISTS)", " (FOLDERS)", " (DIALOGS)", " (SAVING)", " (ABOUT)" };
 static u8 hdr[2], lerr;
 static char wpath[100];
 static u16 wvisits;
@@ -371,8 +371,8 @@ extern u8 cbank;
 #pragma zpsym ("clen")
 #pragma zpsym ("cbank")
 extern u8 cart_code[], cart_end[];
-static const u16 flen[6] = CARTLENS;
-static const u8 fbank[6] = { 3, 9, 10, 11, 12, 13 };
+static const u16 flen[7] = CARTLENS;
+static const u8 fbank[7] = { 3, 9, 10, 11, 12, 13, 14 };
 #endif
 static u8 find(void)
 {
@@ -513,7 +513,7 @@ void preload(void)
     check();
     compare();
     locate();
-    if (reu_kb >= 512) for (i = 1; i < 6; ++i) part(i, PARTBUF);
+    if (reu_kb >= 512) for (i = 1; i < 7; ++i) part(i, PARTBUF);
     part(0, 0x0801);
     /* the turbo, last of all */
     turbo_on();

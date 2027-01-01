@@ -1,5 +1,6 @@
 ; low-level helpers for GUI Demo's main program (ca65)
-        .export _reset_c64, _nmi_setup
+        .export _reset_c64, _nmi_setup, _brkcrash
+        .import _crash
         .importzp tmp1, tmp2
 
 _reset_c64:
@@ -47,4 +48,16 @@ _nmi_setup:
         sta $FFFB
         rts
 nmirti: rti
+
+; a BRK (the @ key of a test build, main.c): the KERNAL has put A, X and Y on the stack. Show the crash screen, go on after it
+_brkcrash:
+        cli
+        cld
+        jsr _crash
+        pla
+        tay
+        pla
+        tax
+        pla
+        rti
 

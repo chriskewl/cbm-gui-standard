@@ -3,9 +3,10 @@
 #include <stdlib.h>
 
 void nmi_setup(void);
+void brkcrash(void);
 void snd_setup(void);
 void settings_init(void);
-extern u8 sv_role;             /* form.c: settings were put back from a backup */
+extern u8 sv_role;             /* form.c: there's a question about the backup */
 
 typedef struct { const char *name; u8 place; const char *hint; } mitem;
 static const mitem items[] = {
@@ -170,7 +171,7 @@ void mainmenu(void)
 {
     u8 sel = 0, k, n, i;
     m_draw(sel);
-    if (sv_role) msg(sv_role, (char *)workmem + AT_OVS);
+    if (sv_role) { save_settings(2); m_draw(sel); }        /* the backup is newer, or there are no settings here yet */
     for (;;) {
         k = getkey();
         n = sel;
@@ -197,6 +198,9 @@ void mainmenu(void)
             if (!nfavs) { msg(R_WARN, "No Favorites Yet"); continue; }
             ll_favs = 1; longlist(); ll_favs = 0; m_draw(sel); continue;
         }
+#ifndef PUBLIC
+        else if (k == 0x40) { __asm__("brk"); __asm__("nop"); m_draw(sel); continue; }      /* @ in a test build: a crash, to see its screen */
+#endif
         else if ((k >= 0x41 && k <= 0x5A) || (k >= 0xC1 && k <= 0xDA)) {
             k = (k >= 0xC1) ? k - 0x80 : k;
             for (i = 1; i <= NITEMS; ++i) if ((items[(sel + i) % NITEMS].name[0] & 0xDF) == k) break;
@@ -225,6 +229,9 @@ int main(void)
     POKE(657, 128);       /* SHIFT + C= can't switch the font */
     snd_setup();
     nmi_setup();          /* RESTORE does nothing */
+#ifndef PUBLIC
+    *(u16 *)0x0316 = (u16)brkcrash;
+#endif
     POKE(0xD011, PEEK(0xD011) | 0x10);
     srand(PEEK(0xD012) | (PEEK(0xA2) << 8));
     settings_init();

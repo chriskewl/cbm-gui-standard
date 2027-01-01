@@ -5,7 +5,7 @@
 u8 mhz, has_reu, has_uci, sidchip, ntsc, device;
 u16 reu_kb;
 u8 workmem[WORK_SIZE];
-extern u8 cached[6], load_mode;
+extern u8 cached[7], load_mode;
 
 void take_handoff(void)
 {
@@ -15,7 +15,7 @@ void take_handoff(void)
     has_uci = HAND.uci; has_reu = HAND.reu; reu_kb = HAND.reu_kb;
     sidchip = HAND.sid; ntsc = HAND.ntsc; pal = !ntsc;
     device = HAND.device; load_mode = HAND.dosload; mhz = HAND.mhz;
-    for (i = 1; i < 6; ++i) cached[i] = HAND.inreu;
+    for (i = 1; i < 7; ++i) cached[i] = HAND.inreu;
 }
 
 /* the C64's ROM font (lowercase set) copied under the KERNAL at $F000, for the crash screen */

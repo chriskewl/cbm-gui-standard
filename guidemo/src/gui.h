@@ -199,6 +199,7 @@ extern u8 edit_exit, edit_first;
 #define F_KEY 11
 #define F_NOTE 12
 #define F_BLANK 13
+#define F_ACT2 14     /* two buttons side by side: label is the left one, opts the right one (a text, 11 letters each) */
 #define F_FAST 0x80   /* needs a fast CPU */
 #define ROW_OFF 0xFF  /* as a row's fmt: it does nothing right now, so it's gray */
 #define F_ULT 0x40    /* needs an Ultimate */
@@ -223,7 +224,7 @@ void bb_off(void);
 extern char *music_folder;
 extern u8 *keyset;
 const char *keyname(u8 k);
-extern u8 F_labc, F_valc, F_valw, F_typed, form_dirty;
+extern u8 F_labc, F_valc, F_valw, F_typed, F_side, form_dirty;
 void form_draw_row(const frow *f, u8 r, u8 sel);
 u8 form_key(const frow *f, u8 k, u8 r);
 u8 row_dis(const frow *f);
@@ -247,7 +248,8 @@ const char *numtext(const frow *f);
 void mainmenu(void);
 void help_at(u8 p);     /* 0: the main screen's page, 1: Config's */
 #define help() help_at(0)
-void about(void);
+void extra(u8 n);        /* ovl.c: part 6 */
+#define about() extra(0)
 void quit(void);
 void longlist(void);
 extern u8 ll_favs;      /* Long List opens on: 1 = favorites */

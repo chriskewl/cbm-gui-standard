@@ -1,10 +1,11 @@
-/* part 5 too: About. System Properties, behind its button, is in pick.c */
+/* part 6: About, and two of Config's buttons. System Properties, behind its button, is in pick.c */
 #include "version.h"
 #include "gui.h"
-#pragma code-name ("OVERLAY5")
-#pragma rodata-name ("OVRO5")
-#pragma bss-name ("OVBS5")
-#pragma data-name ("OVBS5")
+#include "set.h"
+#pragma code-name ("OVERLAY6")
+#pragma rodata-name ("OVRO6")
+#pragma bss-name ("OVBS6")
+#pragma data-name ("OVBS6")
 extern const u8 aqr[], aq_slot[], aq_quad[], aq_ck[];
 extern u8 cached[];
 
@@ -22,7 +23,7 @@ static void glyphs(const u8 *from)              /* ten of the font's glyphs: qua
 
 void sysprops(void);                            /* System Properties: in part 3, pick.c */
 
-void o_about(void)
+static void o_about(void)
 {
     static const char *const ak[8] = { 0, 0, 0, 0, 0, 0, "Back", 0 };
     u8 k, p = 0, r;
@@ -57,7 +58,7 @@ void o_about(void)
             put(7, 3, "live on a real C64.", LTGRAY);
             put(9, 1, "Credits", WHITE);
             arow(11, "Font", "ck.fnt, Chris Kewl");
-            arow(12, "Built With", "cc65");
+            arow(12, "Built With", "cc66");
             arow(13, "Model", "SIDAmp");
         }
         sect_set(0, p ? "Page 2/2" : "Page 1/2", 0); section();
@@ -76,4 +77,39 @@ void o_about(void)
         }
         else { p ^= 1; sound(S_MOVE); }
     }
+}
+
+/* ---- Config's buttons ---- */
+#pragma bss-name (push, "BSS")
+static u8 conn_ok;
+#pragma bss-name (pop)
+static void act_test(void)
+{
+    u8 r = 2 + (19 - 9) / 2;
+    dlg_open();
+    work_box(r, "Testing Connection", S.host, 1);
+    if (!work_wait(r, 3, 60, 70, 1, "Tries")) { dlg_close(); msg(R_WARN, "Test Canceled"); return; }
+    dlg_close();
+    conn_ok ^= 1;
+    if (conn_ok) msg(R_DONE, "Host Answered"); else msg(R_WARN, "No Answer From Host");
+}
+
+static void act_keys(void)
+{
+    static const char *lab[2] = { "Reset", "Cancel" };
+    if (dialog(WHITE, "Default Keys", "Put every key back?", "Pause P, Next N, Previous B, *.", 0, 2, lab, 1) == 0) {
+        S.keys[0] = 'P'; S.keys[1] = 'N'; S.keys[2] = 'B'; S.keys[3] = '*';
+        form_dirty = 1;
+        msg(R_DONE, "Reset All Keys");
+    }
+}
+
+
+void restart(void);             /* restart.s: after a crash */
+void o_extra(u8 n)
+{
+    if (n == 1) act_test();
+    else if (n == 2) act_keys();
+    else if (n == 3) restart();
+    else o_about();
 }

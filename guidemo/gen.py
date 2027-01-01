@@ -51,7 +51,7 @@ def glyph(p):
     return [up] * 4 + [dn] * 4
 aqb = [code[am[r][c] | am[r][c + 1] << 1 | am[r + 1][c] << 2 | am[r + 1][c + 1] << 3] for r in range(0, 30, 2) for c in range(0, 30, 2)]
 def bl(name, xs): return 'const u8 %s[] = { %s };\n' % (name, ','.join('0x%02X' % x for x in xs))
-open('src/aboutqr.c', 'w').write('#include "gui.h"\n#pragma rodata-name ("OVRO5")\n' + bl('aqr', aqb) + bl('aq_slot', SLOT)
+open('src/aboutqr.c', 'w').write('#include "gui.h"\n#pragma rodata-name ("OVRO6")\n' + bl('aqr', aqb) + bl('aq_slot', SLOT)
     + bl('aq_quad', sum((glyph(p) for p in PAT), [])) + bl('aq_ck', sum((list(ck[s * 8:s * 8 + 8]) for s in SLOT), [])))
 o.append('const char *const builddate = "%s";\nconst char *const buildtime = "%s";\nconst u8 buildnum = %d;\n' % (now.strftime('%Y-%m-%d'), now.strftime('%H:%M'), bn & 255))
 # the build line: a public release (PUBLIC=1 sh build.sh) shows only the date and time here; About always has the number

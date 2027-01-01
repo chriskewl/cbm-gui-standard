@@ -1,6 +1,6 @@
 # Chris Kewl CBM Text-Based GUI Standard
 
-**Version 1.21**, by Chris Kewl. More at [chriskewl.com](https://chriskewl.com).
+**Version 1.22**, by Chris Kewl. More at [chriskewl.com](https://chriskewl.com).
 
 One set of rules for how my Commodore text-screen programs look, read and behave, so once you know one of
 them, you know them all. It covers the 40 x 25 screen: where things go, what each color means, what each key
@@ -25,11 +25,11 @@ Which file do you need?
 
 | Your setup | File |
 |---|---|
-| C64 Ultimate, Ultimate 64 or Ultimate II+, from its USB stick, SD card or a network folder | [gui-demo-v1.21-softiec.zip](demo/gui-demo-v1.21-softiec.zip): run `guidemo.prg` |
-| VICE with a folder as a drive, SD2IEC, Pi1541 | [gui-demo-v1.21-iec.zip](demo/gui-demo-v1.21-iec.zip) |
-| A 1581 or a `.d81` | [gui-demo-v1.21.d81](demo/gui-demo-v1.21.d81) |
-| A 1541, or anything else that takes a disk image | [gui-demo-v1.21.d64](demo/gui-demo-v1.21.d64) |
-| An Ultimate or VICE, as a cartridge with nothing to load | [gui-demo-v1.21.crt](demo/gui-demo-v1.21.crt) |
+| C64 Ultimate, Ultimate 64 or Ultimate II+, from its USB stick, SD card or a network folder | [gui-demo-v1.22-softiec.zip](demo/gui-demo-v1.22-softiec.zip): run `guidemo.prg` |
+| VICE with a folder as a drive, SD2IEC, Pi1541 | [gui-demo-v1.22-iec.zip](demo/gui-demo-v1.22-iec.zip) |
+| A 1581 or a `.d81` | [gui-demo-v1.22.d81](demo/gui-demo-v1.22.d81) |
+| A 1541, or anything else that takes a disk image | [gui-demo-v1.22.d64](demo/gui-demo-v1.22.d64) |
+| An Ultimate or VICE, as a cartridge with nothing to load | [gui-demo-v1.22.crt](demo/gui-demo-v1.22.crt) |
 
 They all have the same build number. With the zips, keep all the files together. From a disk or an IEC folder:
 
@@ -43,8 +43,8 @@ bars and full speed. To see what a program does when something it must have is m
 if there is no REU.
 
 GUI Demo only demonstrates. Its songs, boards and folders are made up, and nothing is played or dialed. Its settings
-do save, so you can see how that works: on the disk it started from, or on an Ultimate in `/Flash/saves/` with a
-backup. The file is `guidemo.ini`, plain text you can read and edit.
+do save, so you can see how that works: on the disk it started from, or on an Ultimate in `/Flash/saves/`, with a
+backup on the disk or in the folder when you want one. The file is `guidemo.ini`, plain text you can read and edit.
 
 | | |
 |---|---|
@@ -58,8 +58,10 @@ backup. The file is `guidemo.ini`, plain text you can read and edit.
 | Removing a favorite asks first | Help: the page keys are on the key bar |
 | ![About](images/about.png) | ![System Properties](images/system.png) |
 | About: the first page is the same in every program | System Properties, one press from About |
-| ![Backup Saves](images/backup-saves.png) | ![Saved](images/saved.png) |
-| On an Ultimate, settings get a backup | A save says where both copies went |
+| ![Saving](images/saving.png) | ![First Save](images/first-save.png) |
+| On an Ultimate, settings go to its Flash Disk, and you choose about a backup | The first save asks once |
+| ![Newer Settings](images/newer-save.png) | ![Saved](images/saved.png) |
+| Another computer saved a newer backup in the same folder | A save says where it went |
 
 ## Some of the ideas
 
@@ -81,6 +83,7 @@ You're welcome to. Start with these parts of GUI Demo:
 - The settings rows: `form.c` and `cfg.c`
 - Saving settings, on a disk, an Ultimate or a cartridge: `save.c` and `saveio.s`
 - The About page: `about.c`
+- Starting over after a crash: `restart.s`
 
 ## Building GUI Demo
 

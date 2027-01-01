@@ -1,5 +1,6 @@
 #include "version.h"
 #include "gui.h"
+#pragma bss-name ("OVBS3")         /* its work bytes: behind it in the slot, not kept when it goes */
 #pragma code-name ("OVERLAY3")
 #pragma rodata-name ("OVRO3")
 #include <stdlib.h>
@@ -237,7 +238,7 @@ void o_sysprops(void)
     do k = getkey(); while (k != K_F6 && k != K_BACK && k != K_STOP);
     sound(S_BACK);
 #ifndef CART
-    if (!cached[5]) msg(R_ALERT, "Loading: About");
+    if (!cached[6]) msg(R_ALERT, "Loading: About");
 #endif
 }
 

@@ -1,6 +1,6 @@
 # Chris Kewl CBM Text-Based GUI Standard
 
-**Version 1.21**, December 31, 2026, by [Chris Kewl](https://chriskewl.com)
+**Version 1.22**, January 1, 2027, by [Chris Kewl](https://chriskewl.com)
 
 ## Purpose and scope
 
@@ -174,7 +174,7 @@ The title bar (row 1) and the status bar (row 22) are drawn the SIDAmp way, by o
 - **Too wide.** When the items don’t fit with a gap between them, the least important drops until they do. Most important first: Alert, Warn, Done, Title, Info.
 - **Messages.** A status message is just an item in the status bar’s left (or only) slot. Alert stays while the work runs. Warn and Done clear after 3 seconds or on the next key, whichever comes first, and the bar goes back to its normal items.
 - **Wording.** When a message names a thing, the action comes first, then a colon, then the thing: Saving: Settings, Saved: Settings, Playing: After All, Picked: Yellow, Added: Level 29. A message that is complete by itself takes no colon: Discarded Changes, Swapped Two Keys, Reset All Keys. A Warn just says what’s wrong: Nothing Found, Drive 9 Not Answering.
-- **Saving.** Show Alert while saving (Saving: Settings), then Done (Saved: Settings, or where the copies went: Saved: Flash, Backup on /SD), or Warn with the reason if it failed with nothing to decide (Can’t Save: Write Protected). A failure that needs a choice gets an Error dialog box.
+- **Saving.** Show Alert while saving (Saving: Settings), then Done (Saved: Settings, or where the copies went: Saved: Flash and Disk), or Warn with the reason if it failed with nothing to decide (Can’t Save: Write Protected). A failure that needs a choice gets an Error dialog box.
 - **One at a time.** A new message replaces the old one; messages never stack or scroll.
 
 ### Dialog boxes
@@ -241,8 +241,9 @@ When a program catches something it can’t recover from (a BRK, a stuck loop), 
 - **Left:** the QR code, rows 3-19 from column 2, white on black, drawn 2x2 squares per cell with the quarter blocks. The white border is exactly 2 squares on every side; a 29-square code leaves a half cell over on the right and bottom, which is drawn black so the border looks even.
 - **The QR holds the short link plus the error part:** `https://s.chriskewl.com/<code>?e=<ERROR>` (a one-letter parameter: the link goes to our own crash page, so it doesn’t need GitHub’s `body`). The link stays lowercase; the error part is all capitals, digits and `-` so the QR can store it in its compact mode, which keeps the code at **15 cells** (29x29) with room for an error part of up to 30 characters. The short code is a **crash-tagged code** for that program: it opens our own crash report page (no GitHub account needed) with the details in plain words, optional questions and contact fields, and a Submit button. Reports go straight to the program’s project; the page also offers an optional public GitHub issue.
 - **Right (rows 4 to 18, one row in from the top and bottom of the code):** “Scan QR code to / report crash.” (yellow); “Can’t scan? / Type details at:” (light gray); the short link on two lines, `s.chriskewl.com` / `/<code>`, in the URL color, cyan (3), with a blank row between these groups; two blank rows; then the error details in five rows, the same rows as the form on the report page: Version / Build / PC, SP, P / A, X, Y / the screen name and its code. Names are orange (8), values **light red** (10), because the values are what people copy and orange is the darker of the two. Only what the report has, so there’s no build date or time.
-- **Buttons (row 22, a blank row under them):** Restart (selected) and Quit, like any dialog box: cursor or joystick to choose, RETURN or fire to press. There is no carry-on: the program’s state can’t be trusted.
+- **Buttons (row 22, a blank row under them):** Restart (selected) and Quit, like any dialog box: cursor or joystick to choose, RETURN or fire to press. There is no carry-on: the program’s state can’t be trusted. **Restart** starts over for real: it puts the C64 back the way a reset leaves it, then loads the program again, pre-loader first, from where it was started. If that fails, the C64 resets. A cartridge just resets, and starts itself.
 - **Sound:** the Error alert, if sounds are on.
+- **The @ key, in test builds only.** On the main menu or main list, `@` runs a real BRK, so the crash screen, its report and Restart can be tried at any time. The report uses the test screen code, ZZ. A public release doesn’t have it, and in a text field it’s just a letter.
 - The QR code is built at crash time (about 1-1.5 KB of code); each program keeps that code where a crash is least likely to reach it (for SIDAmp, the REU in Ultimate mode).
 
 **Crash report format (the same for every program).** The error part is fixed so reports can be scraped and read by tools:
@@ -466,7 +467,7 @@ Every program has a PETSCII logo, the same one on the boot screen and in the Log
         [  OK  ] C64 ULTIMATE, PAL             <- row 6  the first step
 ```
 
-**The build line** is the date and time the program was built, the same on the boot screen, in About and in the Logo screensaver. A test build has its build number in front: `BUILD 214 2026-12-21 10:58`. A public release, release candidates included, leaves the number off this line: `2026-12-21 10:58`. One switch when building picks test or public. About always shows the build number, in public releases too, on a row of its own, so a bug report can name the exact build. The build number goes up by one with every build and keeps counting through the small steps (v1.2 Build 139, v1.21 Build 147). It starts again at 1 only at a new minor or major version (v1.3 Build 1, v2.0 Build 1).
+**The build line** is the date and time the program was built, the same on the boot screen, in About and in the Logo screensaver. A test build has its build number in front: `BUILD 214 2026-12-21 10:58`. A public release, release candidates included, leaves the number off this line: `2026-12-21 10:58`. One switch when building picks test or public. About always shows the build number, in public releases too, on a row of its own, so a bug report can name the exact build. The build number goes up by one with every build and keeps counting through the small steps (v1.2 Build 139, v1.22 Build 162). It starts again at 1 only at a new minor or major version (v1.3 Build 1, v2.0 Build 1).
 
 - **Size:** at most 8 columns by 5 rows, in columns 0-7 and rows 0-4.
 - **Why 8:** each step’s mark, `[  OK  ]`, is 8 columns wide too. Column 8 stays blank, and every word on the screen, beside the logo and in the steps under it, starts in **column 9**.
@@ -480,11 +481,11 @@ Page 1 is the same formula in every program, so everybody knows where to look.
 ```text
  column 1         17
   QQQQQQQQQQQQQQQ                           <- row 3   the QR code, rows 3-17
-  QQQQQQQQQQQQQQQ GUI Demo v1.21            <- row 4   name and version
+  QQQQQQQQQQQQQQQ GUI Demo v1.22            <- row 4   name and version
   QQQQQQQQQQQQQQQ CBM Text GUI Standard     <- row 5   what it is
   QQQQQQQQQQQQQQQ by Chris Kewl             <- row 6   credit
-  QQQQQQQQQQQQQQQ Build 147                 <- row 7   build number
-  QQQQQQQQQQQQQQQ 2026-12-30 23:52          <- row 8   build date and time
+  QQQQQQQQQQQQQQQ Build 162                 <- row 7   build number
+  QQQQQQQQQQQQQQQ 2026-12-31 23:16          <- row 8   build date and time
   QQQQQQQQQQQQQQQ
   QQQQQQQQQQQQQQQ Free Software:            <- row 10  license
   QQQQQQQQQQQQQQQ GPL-3.0                   <- row 11
@@ -551,18 +552,24 @@ Settings live in one plain-text file a person can read and fix by hand.
 
 **Where settings are saved**
 
-| The program was started from | Main copy | Backup |
+| The program was started from | F1 saves to | The backup goes to |
 | --- | --- | --- |
-| A disk, a disk image, or any drive that isn’t an Ultimate’s own | That disk | None: Backup Saves is gray |
-| A folder on an Ultimate, through its Software IEC drive or its file browser | `/Flash/saves/` | The program’s own folder |
+| A disk or a folder on a plain C64, or on an Ultimate with its command interface off | That disk or folder | None: the Saving rows are gray |
+| A folder, a disk or a disk image on an Ultimate | `/Flash/saves/` | That folder or disk |
 | A cartridge on an Ultimate | `/Flash/saves/` | `/saves/` on the SD card, or on a USB stick when there’s no card |
 | A cartridge without the Ultimate’s command interface | The cartridge’s own chip | None |
 
-- **Why the Flash Disk:** it’s in every Ultimate, always in the same place, with no card or stick needed. But an update of the Ultimate can erase it, so there is a backup.
+- **Why the Flash Disk:** it’s in every Ultimate, always in the same place, with no card or stick needed. But an update of the Ultimate can erase it, so a backup is a good idea.
+- **Each Ultimate has its own settings; the backup is shared.** Several computers can run the program from one network folder. Save a backup on one of them, and the others offer to use it the next time they start.
 - **Only settings go there.** Whatever belongs with the user’s files (favorites, song times) stays with those files.
-- **One set for each Ultimate.** The cartridge and every folder copy of a program share the same settings file.
-- **The Flash copy wins.** When it’s gone, the program puts the newest backup back by itself and says so: Restored From /SD, Dec 30. A file date of 2015 or older means nobody set the clock, so it doesn’t count, and the SD card goes first. A backup in the program’s own folder says Restored From This Folder.
-- **Backup Saves** is a checkbox in Config’s Saving group, on by default. Turning it off asks first, in a Confirm dialog box: “Turn the backup off?”, then “An Ultimate update can erase the Flash Disk, and your settings with it.”, with Turn Off / Keep Backup and the highlight on Keep Backup.
+- **The same file in both places:** the same name and the same lines.
+- **Save To** is a choice in Config’s Saving group: **Flash Only**, the default, or **Flash+Disk**, which saves both every time without asking.
+- **The first save asks once.** When there’s no backup yet and Save To is Flash Only, the first F1 asks “There is no backup yet.”, with Save Backup / Flash Only and the highlight on Save Backup. The answer is for that save only, and the program never asks again.
+- **Load Backup** and **Save Backup** are two buttons on one row at the end of the group. Save Backup saves both copies, and asks “Replace the backup settings?” when there’s one already. Load Backup asks “Load the backup settings?”, and they take the place of the current ones. In both, the highlight starts on Cancel.
+- **Ask If Newer** is a checkbox, on by default. At the start, when the backup was saved later than the Flash copy, the program asks “A newer save has been found.”, with Use Newer / Keep Current and the highlight on Keep Current. Keep Current is remembered for that save, so it asks again only when a newer one comes along.
+- **No Flash copy, but a backup:** a new computer, or an update erased the Flash Disk. The program asks “Saved settings were found.”, with Use Saved / Use Defaults and the highlight on Use Saved.
+- **These questions come up over the main menu,** after it’s drawn, and only one of them at a start.
+- **Dates are for the program, not for people.** Each save has its date and time in the file, from the Ultimate’s clock (`SAVED=2026-12-31 21:35:40`), and the program compares those. It never shows them. `KEPT=` is the newer save that was turned down, and `ASKED=1` means the first save has asked.
 - **USB sticks:** the stick itself first, then its partitions. Never write to a partition with an `EFI` folder: a PC starts from it.
 - **A cartridge’s own chip** is written every time as well. On a real GMod2 board it keeps the settings with the power off. On an Ultimate it only lasts until power off, so the program says so.
 - **A newer program’s file is left alone.** The first line is `FORMAT=2`, and the number goes up when the settings change in a way an older program would get wrong. A program that finds a higher number than its own uses the defaults and doesn’t write over the file: Can’t Save: File Is Newer.
@@ -573,10 +580,12 @@ Settings live in one plain-text file a person can read and fix by hand.
 | Message | Role | When |
 | --- | --- | --- |
 | Saved: Settings | Done | One place only: a disk, or a cartridge’s own chip |
-| Saved: Flash, Backup on /SD | Done | Both copies, with the place of the backup (/SD, /Usb1) |
-| Saved: Flash, Backup in Folder | Done | Both copies, the backup beside the program |
-| Saved: Flash, Backup Is Off | Done | Backup Saves is off |
-| Saved: Flash Only, No Backup | Done | There was no card, stick or folder that could be written |
+| Saved: Flash | Done | An Ultimate, with Save To on Flash Only |
+| Saved: Flash and Disk | Done | Both copies. A cartridge’s SD card or stick counts as the disk. |
+| Saved: Flash, Not on Disk | Warn | The backup couldn’t be written |
+| Saved: Disk, Not in Flash | Done | The Flash Disk couldn’t be written, so the backup has the settings |
+| Backup Loaded | Done | Load Backup worked |
+| No Backup Found | Warn | Load Backup found nothing to load |
 | Saved Until Power Off: UCI Is Off | Warn | A cartridge on an Ultimate with its command interface off |
 | Can’t Save: Write Protected | Warn | Also Disk Full, No Disk, File Is Newer, and Drive Error with its number |
 
@@ -641,6 +650,8 @@ Settings live in one plain-text file a person can read and fix by hand.
 - At rest: a reversed **light gray** bar with the word in Title Case, centered; selected: cyan. The hint line says what it will do (“RETURN tries the connection now.”).
 - RETURN or fire runs it: a Working box (progress bar, Cancel if it can stop) while it runs, then the result in the status bar (Done, or Warn if it failed). No extra dialog box for a simple result.
 - It doesn’t save the form; F1 Save is separate.
+- **Two buttons that belong together share a row** (Load Backup and Save Backup): 15 columns each, starting in columns 3 and 20. Cursor left and right move between them, coming down the list lands on the right-hand one, and the hint line changes with the button.
+- **A module’s row** has its checkbox, with a Settings button beside it when there’s something to set up: `Demo   [✓]   [ Settings ]`. Cursor right moves to the button, and it opens that module’s own settings. It’s gray while the module is off.
 - Anything that destroys data (Delete BBS, Clear Favorites) asks with a Confirm dialog box first, and is never F1 or the first row of a group.
 
 **List editors (add, reorder, delete)**
@@ -692,8 +703,10 @@ What we learned the hard way, on official firmware (C64 Ultimate 1.2.1, Ultimate
 - **The command interface is off** until the user turns it on (Command Interface, in the Ultimate’s C64 and Cartridge Settings). A cartridge finds the drives only when it’s on.
 - **A file can arrive short.** Loading from the Ultimate’s Software IEC drive now and then ends early with no error. Check that the end of every file is there, and load it again if it isn’t, up to 3 tries. A test build shows a \* on the file’s line for each extra try.
 - **Names on the Software IEC drive:** a sequential file gets `.seq` added in the folder. A program that writes the same file through the command interface uses that name too (`SIDAMP.INI.seq`).
-- **Network folders are remembered.** The Ultimate keeps its own copy of files it read from an FTP folder, even after a restart. A new build can seem to be the old one, and a file read back after a save can be the version before it. So a backup in the program’s own folder isn’t compared; the drive’s answer is enough. Clear `/Temp/cache/ftp` before testing a new build from a network folder.
+- **Network folders are remembered.** The Ultimate keeps its own copy of files it read from an FTP folder, even after a restart. A new build can seem to be the old one, and a file read back after a save can be the version before it. So before the program reads its backup, it deletes the Ultimate’s copy of that file (its name ends in the file’s own name, in capitals when the IEC drive wrote it), through the second DOS channel. A file it just wrote isn’t read back from there; the drive’s answer is enough. Clear `/Temp/cache/ftp` before testing a new build from a network folder.
 - **Asking about a file** (DOS command FILE_STAT) needs a zero byte after the name.
+- **The time:** DOS command `$26` (GET_TIME) gives the Ultimate’s own date and time, like `2026/12/31 21:35:40`. The dates in saves come from it, so the Ultimate’s clock has to be right.
+- **Restarting in code:** the KERNAL’s IOINIT switches BASIC back in, so code at `$A000`-`$BFFF` can’t call it. A cartridge’s ROM at `$8000` only shows while `$01` is `$37`.
 - **Line ends in cc65:** on the C64, write `\n` for a CR. `\r` and `\x0D` come out as a line feed.
 
 **Missing hardware**

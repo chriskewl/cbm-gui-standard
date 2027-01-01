@@ -66,6 +66,7 @@ void o_crash(void)
     memset(SCR, 0x20, 1000);           /* clear first: ck.fnt must never show the QR */
     if (sel == 1) reset_c64();
     font_ck();
+    extra(3);                          /* Restart: everything loads again. Only back from here if that part can't load */
 }
 
 /* ---------------- Missing hardware ---------------- */

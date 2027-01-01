@@ -59,28 +59,11 @@ u8 capture(u8 a)
 #undef b
 
 /* ---- actions ---- */
-static u8 conn_ok;
-static void act_test(void)
-{
-    u8 r = 2 + (19 - 9) / 2;
-    dlg_open();
-    work_box(r, "Testing Connection", S.host, 1);
-    if (!work_wait(r, 3, 60, 70, 1, "Tries")) { dlg_close(); msg(R_WARN, "Test Canceled"); return; }
-    dlg_close();
-    conn_ok ^= 1;
-    if (conn_ok) msg(R_DONE, "Host Answered"); else msg(R_WARN, "No Answer From Host");
-}
-
-static void act_keys(void)
-{
-    static const char *lab[2] = { "Reset", "Cancel" };
-    if (dialog(WHITE, "Default Keys", "Put every key back?", "Pause P, Next N, Previous B, *.", 0, 2, lab, 1) == 0) {
-        S.keys[0] = 'P'; S.keys[1] = 'N'; S.keys[2] = 'B'; S.keys[3] = '*';
-        form_dirty = 1;
-        msg(R_DONE, "Reset All Keys");
-    }
-}
-
+void extra(u8 n);
+static void act_test(void) { extra(1); }
+static void act_keys(void) { extra(2); }
+static void act_bak(void) { save_settings(F_side ? 3 : 4); }
+static const char *const o_to[] = { "Flash Only", "Flash+Disk" };
 static void act_joy(void) { apply(); testjoy(); }
 
 /* ---- the Config screen ---- */
@@ -127,8 +110,11 @@ static const frow crow[] = {
     { F_BLANK },
     { F_ACT, "Test Connection", (void *)act_test, 0, 0, 0, 0, "RETURN tries the connection now." },
 
-    { F_HEAD, "Saving" },               /* (its row is 6 above List Edge: edgerows) */
-    { F_CHK, "Backup Saves", &S.backup, 0, 0, 0, 0, "RETURN or fire turns it on or off." },
+    { F_HEAD, "Saving" },               /* (its rows are 9, 8 and 6 above List Edge: edgerows) */
+    { F_DROP, "Save To", &S.saveto, OP(o_to), 0, 2, 0, "Where F1 puts your settings." },
+    { F_CHK, "Ask If Newer", &S.asknewer, 0, 0, 0, 0, "Asks at start if the backup is newer." },
+    { F_BLANK },
+    { F_ACT2, "Load Backup", (void *)act_bak, OP("Save Backup"), 0, 0, 0, "Puts your settings in the backup." },
 
     { F_HEAD, "Look" },
     { F_DROP, "Screensaver", &S.saver, OP(o_saver), 0, 3, 0, "RETURN or fire opens the list." },
@@ -186,7 +172,7 @@ static u8 changed(const frow *f)
 {
     u8 k = f->kind & 0x3F, i;
     if (k == F_KEY) { i = (u8)(unsigned)f->val; return S.keys[i] != snap.keys[i]; }
-    if (!f->val || k == F_ACT || k == F_TIME || soff(f) >= sizeof(S)) return 0;
+    if (!f->val || k == F_ACT || k == F_ACT2 || k == F_TIME || soff(f) >= sizeof(S)) return 0;
     switch (k) {
     case F_CHK: case F_DROP: case F_COLOR:
         return *(u8 *)f->val != *((u8 *)&snap + soff(f));
@@ -256,12 +242,16 @@ static void cfg_keys(u8 sel)
     keybar((const char **)cfgkeys, changed(&crow[sel]) ? 0 : 0x02);   /* Undo gray when there's nothing to undo */
 }
 
+static void rowhint(u8 i)
+{
+    if (crow[i].kind == F_ACT2 && !F_side) hint("Brings your backup's settings back."); else hint(crow[i].hint);
+}
 static char grpbuf[12];
 static void cfg_bars(u8 sel)            /* the scroll bar, the hint and the status bar */
 {
     u8 g = grp_of(sel);
     if (VTOT > VIS) scrollbar(39, 3, VIS, VTOT, VIS, top);
-    hint(crow[sel].hint);
+    rowhint(sel);
     strcpy(grpbuf, "Group "); strcat(grpbuf, utoa_(g + 1)); strcat(grpbuf, "/"); strcat(grpbuf, utoa_(ngroups));
     sect_set(crow[gfirst[g]].label, 0, grpbuf);
     section();
@@ -323,6 +313,7 @@ static void scroll_to(u8 t, u8 sel)
 static void go_to(u8 from, u8 to, u8 t)
 {
     crow_draw(from, 0);
+    F_side = 1;
     scroll_to(t, to);
     crow_draw(to, 1);
     cfg_bars(to);
@@ -331,14 +322,13 @@ static void go_to(u8 from, u8 to, u8 t)
 /* In Border needs a turbo, and its two rows (right after List Edge) are gray without it */
 static u8 edge;
 extern u8 sv_mode;
-u8 saving(u8 what);
 static u8 edgerows(void)
 {
     frow *f = (frow *)crow + edge;
     u8 v = S.listedge == 3 ? 0 : ROW_OFF, o = f[1].fmt;
     f->max = BB_CAN ? 4 : 3;
     f[1].fmt = f[2].fmt = v;
-    f[-6].fmt = sv_mode ? 0 : ROW_OFF;  /* Backup Saves: from a disk there is just the disk */
+    f[-9].fmt = f[-8].fmt = f[-6].fmt = sv_mode ? 0 : ROW_OFF;     /* saving to Flash: on an Ultimate only */
     return v != o;
 }
 
@@ -383,14 +373,14 @@ redraw:
             cfg_keys(sel);
             continue;
         }
-        if (k == K_F1) { tidy(); save_settings(); cfg_page(sel); cfg_keys(sel); continue; }
+        if (k == K_F1) { tidy(); save_settings(1); cfg_page(sel); cfg_keys(sel); continue; }
         if (k == K_F3) {
             if (!changed(&crow[sel])) continue;
             undo(&crow[sel]); apply(); F_typed = 0;
             sound(S_PRESS);
             crow_draw(sel, 1); cfg_keys(sel);
             if (edgerows()) { crow_draw(edge + 1, 0); crow_draw(edge + 2, 0); }
-            hint(crow[sel].hint);
+            rowhint(sel);
             msg(R_DONE, "Put Back");
             continue;
         }
@@ -409,11 +399,10 @@ redraw:
             i = next_sel(sel, n == FK_NEXT ? 1 : -1);
             if (i != 255) { go_to(sel, i, top_for(i)); sel = i; }
         }
-        if (crow[sel].val == &S.backup && !S.backup) { if (!saving(2)) S.backup = 1; }
         crow_draw(sel, 1);
         if (edgerows()) { crow_draw(edge + 1, 0); crow_draw(edge + 2, 0); }
         cfg_keys(sel);
-        hint(crow[sel].hint);
+        rowhint(sel);
     }
 }
 

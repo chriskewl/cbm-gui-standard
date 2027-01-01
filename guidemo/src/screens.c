@@ -18,7 +18,7 @@ void quit(void)
     u8 n;
     if (unsaved()) {                    /* the only place that asks about them: here they would be lost */
         n = dialog(WHITE, "Quit", "Quit GUI Demo?", "The C64 will reset. Your changed settings aren't saved.", 0, 3, lab3, 2);
-        if (!n) { save_settings(); waitframes(50); }
+        if (!n) { save_settings(1); waitframes(50); }
         n = n == 2;
     } else n = dialog(WHITE, "Quit", "Quit GUI Demo?", "The C64 will reset.", 0, 2, lab, 1);
     if (!n) {

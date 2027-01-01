@@ -13,7 +13,7 @@ settings S = {
     2, 7, 180, 6502, 2,
     "Cottonwood BBS", "cottonwood.servebbs.com", "demo1234", "/Usb1/CGSC/",
     { 'P', 'N', 'B', '*' },
-    1
+    0, 1
 };
 typedef u8 snap_fits[1 - (sizeof(settings) > 248) * 2];   /* AT_ADDBBS - AT_SNAP */
 
@@ -45,11 +45,12 @@ u8 unsaved(void)
 {
     return memcmp(&S, &snap, sizeof(S)) != 0;       /* (Config clears what's left behind the end of its texts) */
 }
-void save_settings(void)
+void save_settings(u8 what)                     /* 1 F1, 2 the question at the start, 3 Save Backup, 4 Load Backup (save.c) */
 {
-    msg(R_ALERT, "Saving: Settings");
-    waitframes(40);
-    { u8 r = saving(1); if (r) msg(r, (char *)workmem + AT_OVS); }
+    if (what == 1) { msg(R_ALERT, "Saving: Settings"); waitframes(40); }
+    what = saving(what);
+    apply();
+    if (what) msg(what, (char *)workmem + AT_OVS);
 }
 
 #pragma bss-name (push, "LOWBSS2")   /* scratch: written before read */
@@ -140,6 +141,7 @@ static void frame_field(u8 r, const char *txt, u8 sym, u8 col, u8 sel, u8 dis, u
     putch(r, x + 2, 0x1D, c);
 }
 
+u8 F_side;                              /* which of the two is lit: 0 left, 1 right */
 void form_draw_row(const frow *f, u8 r, u8 sel)
 {
     u8 k = f->kind & 0x3F, dis = row_dis(f), lc, x, i;
@@ -151,7 +153,7 @@ void form_draw_row(const frow *f, u8 r, u8 sel)
     if (k == F_HEAD) { put(r, F_labc - 2, f->label, WHITE); return; }
     if (k == F_NOTE) { if (dis) put(r, F_labc, f->label, DKGRAY); return; }
     lc = dis ? DKGRAY : (sel ? WHITE : LTGRAY);
-    if (k != F_ACT) put(r, F_labc, f->label, lc);
+    if (k != F_ACT && k != F_ACT2) put(r, F_labc, f->label, lc);
     switch (k) {
     case F_CHK:
         i = *(u8 *)f->val;
@@ -196,6 +198,14 @@ void form_draw_row(const frow *f, u8 r, u8 sel)
     case F_ACT:
         fill(r, F_valc, 17, 0x20, (sel ? CYAN : LTGRAY) | REV);
         put(r, F_valc + (17 - strlen(f->label)) / 2, f->label, (sel ? CYAN : LTGRAY) | REV);
+        break;
+    case F_ACT2:                                /* two buttons that belong together share a row */
+        for (i = 0; i < 2; ++i) {
+            x = i ? F_valc : F_labc;
+            lc = (dis ? DKGRAY : sel && i == F_side ? CYAN : LTGRAY) | REV;
+            fill(r, x, 15, 0x20, lc);
+            put(r, x + 2, i ? (const char *)f->opts : f->label, lc);
+        }
         break;
     case F_KEY:
         t = keyname(keyset[(u8)(unsigned)f->val]);
@@ -249,6 +259,12 @@ u8 form_key(const frow *f, u8 k, u8 r)
         if (k == K_RET) return FK_NEXT;
         return FK_NO;
     }
+    if (kind == F_ACT2 && (k == K_LEFT || k == K_RIGHT)) {
+        n = k == K_RIGHT;
+        if (n == F_side) return FK_NO;
+        F_side = n; sound(S_MOVE);
+        return FK_ROW;
+    }
     if (kind == F_DROP && (k == K_LEFT || k == K_RIGHT)) {
         n = *(u8 *)f->val;
         if (k == K_LEFT) { if (!n) return FK_NO; --n; }
@@ -281,7 +297,7 @@ u8 form_key(const frow *f, u8 k, u8 r)
     case F_KEY:
         if (capture((u8)(unsigned)f->val)) form_dirty = 1;
         return FK_ALL;     /* a swap changes another row too */
-    case F_ACT:
+    case F_ACT: case F_ACT2:
         ((void (*)(void))f->val)();
         return FK_ALL;
     case F_TEXT:

@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.22 (2027-01-01)
+
+- Saving on an Ultimate is simpler. Save (F1) goes to its Flash Disk only. This replaces v1.21's automatic backup.
+- A backup is your choice now: the Save Backup and Load Backup buttons, or Save To set to Flash+Disk to save both every time. The first save asks once whether you want one.
+- Several computers can share one folder. When another one saved a newer backup there, the program asks at the start whether to use it (Ask If Newer, on by default). A new computer offers the saved settings it finds.
+- The program compares the dates of saves, but never shows them.
+- A program started from a disk on an Ultimate saves to the Flash Disk too, with the backup on that disk.
+- Restart on the crash screen really starts over: the C64 is put back the way a reset leaves it, and the program loads again.
+- Test builds have a test key: `@` on the main menu shows the crash screen. Public releases don't have it.
+- Two buttons that belong together can share a row.
+- A module's settings: a Settings button beside the module's checkbox.
+- Working with an Ultimate: how to get past its remembered copies of network files, and how to read its clock.
+- GUI Demo is v1.22 (build 162).
+
 ## 1.21 (2026-12-31)
 
 - Settings are saved in a safer place on an Ultimate: `/Flash/saves/` on its Flash Disk, with a backup in the program's own folder, or for a cartridge on the SD card or a USB stick. If the Flash copy is gone, the newest backup is put back. A program started from a disk still saves on that disk.
