@@ -121,6 +121,9 @@ These are moving to the standard one release at a time:
 - [C64U 2600](https://github.com/chriskewl/c64u-2600), Atari 2600 games on the C64 Ultimate and Ultimate 64
 - UltiPix, a picture viewer for the C64 Ultimate and Ultimate 64
 
+Enjoying this? It's free, and it always will be. If you'd like to
+say thanks, you can buy me a cold brew: https://ko-fi.com/chriskewl
+
 ## License
 
 [GPL version 3](LICENSE), like my other programs. The letters, numbers and punctuation in ck.fnt are the
