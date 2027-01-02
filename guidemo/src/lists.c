@@ -11,14 +11,14 @@ void set_listedge(u8 e);
 void reset_c64(void);
 extern const char **cur_keys;
 
-/* ---------------- Long List: 3 or 2 columns, with Scroll Bar / A-Z Index / None ----------------
+/* ---------------- Long List: 3 or 2 columns, with Letters and Bar / Scroll Bar / None / In Border ----------------
    18 rows, a blank one, then the whole name of the lit song on the hint line */
 #define LL_ROWS 18
 u8 ll_favs;
 static u8 fmap[64], LL_n;           /* the favorites view: which songs, how many rows */
 #define SG(i) (ll_favs ? fmap[i] : (i))
 static char findb[12];
-static const char *const edgename[4] = { "Scroll Bar", "A-Z Index", "No Edge", "In Border" };
+static const char *const edgename[4] = { "Letters+Bar", "Scroll Bar", "No Edge", "In Border" };
 #define LL_BORDER (listedge == 3)
 
 /* border.s */
@@ -27,6 +27,49 @@ void __fastcall__ bb_col(u8 n);
 void __fastcall__ bb_put(u8 v);
 void bb_start(void);
 static u8 LL_page, LL_pages, LL_cols, LL_per;
+#define BOXROWS 20                  /* rows 2-21, from the title bar to the status bar: room for # to S */
+static u8 LL_at[9];                 /* the song each page starts with, and after the last page the number of songs */
+static u8 lmark[27];                /* # A-Z. 0: not shown, 1: shown, 2: a name on this page has it */
+
+#pragma code-name (push, "CODE")      /* in main memory: the part is full */
+/* a name's place in lmark: 0 for #, a name that doesn't start with a letter */
+static u8 lnum(u8 i)
+{
+    u8 c = songs[SG(i)][0] & 0xDF;
+    return c >= 0x41 && c <= 0x5A ? c - 0x40 : 0;
+}
+
+/* where the pages start. With letters, a page ends early when its names have more of them than fit */
+static void ll_pages(void)
+{
+    u8 i, k, n = 0, on = 0;
+    LL_pages = 0;
+    for (i = 0; i < LL_n; ++i) {
+        k = lnum(i);
+        if (!i || on == LL_per || (!listedge && LL_n > LL_per && !lmark[k] && n == BOXROWS)) {
+            memset(lmark, 0, 27); n = on = 0;
+            LL_at[LL_pages++] = i;
+        }
+        if (!lmark[k]) { lmark[k] = 1; ++n; }
+        ++on;
+    }
+    LL_at[LL_pages] = LL_n;
+}
+#pragma code-name (pop)
+static void ll_find(u8 sel) { for (LL_page = 0; sel >= LL_at[LL_page + 1]; ++LL_page) ; }
+
+/* the letters, in place of the left side line: 20 in a row that end at the last one this page needs, # to S on
+   page 1. When the page has names outside those, letters it doesn't use make room, the lowest ones first */
+static void ll_letters(void)
+{
+    u8 i, k, n = 0, hi = BOXROWS - 1;
+    memset(lmark, 0, 27);
+    for (i = LL_at[LL_page]; i < LL_at[LL_page + 1]; ++i) { k = lnum(i); lmark[k] = 2; if (k > hi && LL_page) hi = k; }
+    for (k = hi - (BOXROWS - 1); k <= hi; ++k) if (!lmark[k]) lmark[k] = 1;
+    for (k = 0; k < 27; ++k) if (lmark[k]) ++n;
+    for (k = 26; n > BOXROWS; --k) if (lmark[k] == 1) { lmark[k] = 0; --n; }
+    for (i = 2, k = 0; k < 27; ++k) if (lmark[k]) { putch(i, 0, k ? k + 0x40 : '#', lmark[k] == 2 ? WHITE : DKGRAY); ++i; }
+}
 
 /* made-up times for the demo: 2:00 to 4:59, and some songs without one */
 static u16 songsecs(u8 i) { return i % 7 == 4 ? 0 : 120 + (u16)i * 47 % 180; }
@@ -48,27 +91,23 @@ static const char *songtime(u8 i)
 
 static void ll_item(u8 i, u8 hl)
 {
-    u8 j = i - LL_page * LL_per, r = 2 + j / LL_cols, c = j % LL_cols, w = 12, col = LTGRAY, g = SG(i);
-    /* the names run up to the edge column: 18 and 19, or 12 each. With the bars in the border
-       that column is theirs too: 19 each, or 12, 12 and 13 */
-    if (LL_cols == 2) { w = LL_BORDER ? 19 : 18 + c; c = c ? (LL_BORDER ? 21 : 20) : 1; }
-    else { if (LL_BORDER && c == 2) ++w; c = 1 + c * 13; }
+    u8 j = i - LL_at[LL_page], r = 2 + j / LL_cols, c = j % LL_cols, w = 12, col = LTGRAY, g = SG(i);
+    /* inside the box: 18 and 18, or 12, 12 and 11, each with a column for its heart before it */
+    if (LL_cols == 2) { w = 18; c = c ? 21 : 2; }
+    else { if (c == 2) --w; c = 2 + c * 13; }
     if (hl) { col = CYAN | REV; fill(r, c, w, 0x20, col); detail(songs[g], songtime(g)); }
     putcut(r, c, songs[g], col, w);
     /* a favorite's heart is in the blank column before the name; no hearts where every row is one */
     putch(r, c - 1, !ll_favs && ISFAV(g) ? SC_HEART : 0x20, RED);
 }
 
-#pragma code-name (push, "CODE")      /* this one is in main memory: the part is full */
 /* both bars into the border's sprites: the scroll bar beside the list, down to the last song, the letters
    beside the whole screen, so 25 fit */
-static void ll_border(void)
+#pragma code-name (push, "CODE")      /* this half is in main memory: the part is full */
+static void ll_bbar(void)
 {
-    static u8 g[8];
-    u8 r, y, l, last = 0, n = 0, i, th, tp;
-    u8 p0 = LL_page * LL_per, p1 = p0 + LL_per - 1;
-    u8 total = (LL_n + LL_cols - 1) / LL_cols, top = LL_page * LL_ROWS;
-    if (p1 >= LL_n) p1 = LL_n - 1;
+    u8 r, y, l, i, th, tp;
+    u8 total = (LL_n + LL_cols - 1) / LL_cols, top = LL_at[LL_page] / LL_cols;
     th = (LL_ROWS * LL_ROWS + total / 2) / total; if (th > LL_ROWS) th = LL_ROWS;
     tp = top + LL_ROWS >= total ? LL_ROWS - th : ((u16)(LL_ROWS - th) * top + (total - LL_ROWS) / 2) / (total - LL_ROWS);
     bb_col(0);
@@ -78,6 +117,13 @@ static void ll_border(void)
         bb_bar[r] = i ? LTGRAY : MDGRAY;
         for (y = 0; y < 8; ++y) bb_put(l >= LL_ROWS ? 0 : (i ? 0xFF : (y & 1 ? 0xAA : 0x55)));
     }
+}
+#pragma code-name (pop)
+static void ll_blet(void)
+{
+    static u8 g[8];
+    u8 r, y, last = 0, n = 0, i, tp;
+    u8 lo = songs[SG(LL_at[LL_page])][0], hi = songs[SG(LL_at[LL_page + 1] - 1)][0];
     for (i = 0; i < LL_n; ++i) if (songs[SG(i)][0] != last) { last = songs[SG(i)][0]; ++n; }
     tp = n <= 20 ? 2 : (n >= 25 ? 0 : (25 - n) / 2);
     bb_col(1);
@@ -89,37 +135,19 @@ static void ll_border(void)
             if (i < LL_n) {
                 last = songs[SG(i)][0];
                 hiread(g, (void *)(0xE800 + (u16)sc(last) * 8), 8);
-                bb_let[r] = (last >= songs[SG(p0)][0] && last <= songs[SG(p1)][0]) ? LTBLUE : DKGRAY;
+                bb_let[r] = (last >= lo && last <= hi) ? LTBLUE : DKGRAY;
             }
         }
         for (y = 0; y < 8; ++y) bb_put(g[y]);
     }
 }
-#pragma code-name (pop)
 
 static void ll_edge(void)
 {
-    u8 r, i, l, last = 0, n = 0, skip = 0;
-    if (LL_BORDER) { ll_border(); return; }
-    for (r = 2; r < 2 + LL_ROWS; ++r) putch(r, 39, 0x20, BLACK);
-    if (listedge == 0) scrollbar(39, 2, LL_ROWS, (LL_n + LL_cols - 1) / LL_cols, LL_ROWS, LL_page * LL_ROWS);
-    else if (listedge == 1) {
-        /* every letter on this page is white, like SIDAmp; the list is sorted */
-        u8 p0 = LL_page * LL_per, p1 = p0 + LL_per - 1, lo, hi;
-        if (p1 >= LL_n) p1 = LL_n - 1;
-        lo = songs[SG(p0)][0]; hi = songs[SG(p1)][0];
-        /* more letters than rows: leave off the first ones once this page is past them */
-        for (i = 0; i <= p1; ++i) { l = songs[SG(i)][0]; if (l != last) { last = l; ++n; } }
-        if (n > LL_ROWS) skip = n - LL_ROWS;
-        last = n = 0;
-        for (i = 0; i < LL_n && n < LL_ROWS; ++i) {
-            l = songs[SG(i)][0];
-            if (l == last) continue;
-            last = l;
-            if (skip) { --skip; continue; }
-            putch(2 + n, 39, sc(l), (l >= lo && l <= hi) ? WHITE : DKGRAY); ++n;
-        }
-    }
+    if (LL_BORDER) { ll_bbar(); ll_blet(); return; }
+    if (listedge > 1) return;
+    scrollbar(39, 2, LL_ROWS, (LL_n + LL_cols - 1) / LL_cols, LL_ROWS, LL_at[LL_page] / LL_cols);
+    if (!listedge && LL_pages > 1) ll_letters();
 }
 
 #pragma bss-name (push, "LOWBSS2")
@@ -129,8 +157,7 @@ static void ll_page(u8 sel)
 {
     u8 i, e;
     clrrows(2, 21);
-    i = LL_page * LL_per;
-    e = i + LL_per; if (e > LL_n) e = LL_n;
+    i = LL_at[LL_page]; e = LL_at[LL_page + 1];
     for (; i < e; ++i) ll_item(i, i == sel);
     ll_edge();
     strcpy(pgb, "Page "); strcat(pgb, utoa_(LL_page + 1)); strcat(pgb, "/"); strcat(pgb, utoa_(LL_pages));
@@ -166,10 +193,10 @@ redraw:
     if (ll_favs) for (LL_n = i = 0; i < nsongs; ++i) if (ISFAV(i) && LL_n < 64) fmap[LL_n++] = i;
     if (sel >= LL_n) sel = LL_n - 1;
     lk[5] = ll_favs ? "List" : "Favs";
-    LL_pages = (LL_n + LL_per - 1) / LL_per;
+    ll_pages();
     newscreen(ll_favs ? "Playlist: Favorites" : "Playlist: /CGSC");
     keybar(lk, nfavs ? 0 : 0x20);
-    LL_page = sel / LL_per;
+    ll_find(sel);
     ll_page(sel);
     if (LL_BORDER) {
         /* where they stand: 3 pixels from the names, 4 more for each step of Border Gap (None, Half,
@@ -214,8 +241,13 @@ redraw:
         else if (k == K_UP) { if (sel >= LL_cols) n = sel - LL_cols; }
         else if (k == K_RIGHT) { if (sel + 1 < LL_n) n = sel + 1; }
         else if (k == K_LEFT) { if (sel) n = sel - 1; }
-        else if (k == '+') { n = sel + LL_per < LL_n ? sel + LL_per : LL_n - 1; }
-        else if (k == '-') { n = sel >= LL_per ? sel - LL_per : 0; }
+        else if (k == '+') {     /* the same place on the next page, or its last name */
+            n = LL_n - 1;
+            if (LL_page + 1 < LL_pages) { n = sel - LL_at[LL_page] + LL_at[LL_page + 1]; if (n >= LL_at[LL_page + 2]) n = LL_at[LL_page + 2] - 1; }
+        } else if (k == '-') {
+            n = 0;
+            if (LL_page) { n = sel - LL_at[LL_page] + LL_at[LL_page - 1]; if (n >= LL_at[LL_page]) n = LL_at[LL_page] - 1; }
+        }
         else if (k == '*') {
             i = SG(sel);
             if (!togfav(i)) continue;
@@ -240,7 +272,8 @@ redraw:
         if (n != sel) {
             sound(S_MOVE);
             i = sel; sel = n;
-            if (sel / LL_per != LL_page) { LL_page = sel / LL_per; ll_page(sel); continue; }
+            k = LL_page; ll_find(sel);
+            if (k != LL_page) { ll_page(sel); continue; }
             ll_item(i, 0); ll_item(sel, 1);
         }
         if (fc) { sect_set(findb[0] ? findb : 0, edgename[listedge], pgb); section(); }

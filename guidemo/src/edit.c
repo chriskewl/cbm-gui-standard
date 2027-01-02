@@ -128,7 +128,7 @@ u8 edit_field(u8 r, u8 c, u8 w, char *buf, u8 max, u8 flags, const char *task)
         else if (k >= 0x20 && k <= 0x3F) ch = k;
         else if (k >= 0x41 && k <= 0x5A) ch = k + 0x20;
         else if (k >= 0xC1 && k <= 0xDA) ch = k - 0x80;
-        else if (k == 0x40) ch = '@';
+        else if (k == 0x40 || k == K_SAVER) ch = k;
         if (ch) {
             if ((flags & E_NUM) && (ch < '0' || ch > '9')) emsg(R_WARN, "Numbers Only");
             else if (E_len >= max) emsg(R_WARN, "Field Full");

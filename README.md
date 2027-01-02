@@ -1,6 +1,6 @@
 # Chris Kewl CBM Text-Based GUI Standard
 
-**Version 1.22**, by Chris Kewl. More at [chriskewl.com](https://chriskewl.com).
+**Version 1.23**, by Chris Kewl. More at [chriskewl.com](https://chriskewl.com).
 
 One set of rules for how my Commodore text-screen programs look, read and behave, so once you know one of
 them, you know them all. It covers the 40 x 25 screen: where things go, what each color means, what each key
@@ -25,11 +25,11 @@ Which file do you need?
 
 | Your setup | File |
 |---|---|
-| C64 Ultimate, Ultimate 64 or Ultimate II+, from its USB stick, SD card or a network folder | [gui-demo-v1.22-softiec.zip](demo/gui-demo-v1.22-softiec.zip): run `guidemo.prg` |
-| VICE with a folder as a drive, SD2IEC, Pi1541 | [gui-demo-v1.22-iec.zip](demo/gui-demo-v1.22-iec.zip) |
-| A 1581 or a `.d81` | [gui-demo-v1.22.d81](demo/gui-demo-v1.22.d81) |
-| A 1541, or anything else that takes a disk image | [gui-demo-v1.22.d64](demo/gui-demo-v1.22.d64) |
-| An Ultimate or VICE, as a cartridge with nothing to load | [gui-demo-v1.22.crt](demo/gui-demo-v1.22.crt) |
+| C64 Ultimate, Ultimate 64 or Ultimate II+, from its USB stick, SD card or a network folder | [gui-demo-v1.23-softiec.zip](demo/gui-demo-v1.23-softiec.zip): run `guidemo.prg` |
+| VICE with a folder as a drive, SD2IEC, Pi1541 | [gui-demo-v1.23-iec.zip](demo/gui-demo-v1.23-iec.zip) |
+| A 1581 or a `.d81` | [gui-demo-v1.23.d81](demo/gui-demo-v1.23.d81) |
+| A 1541, or anything else that takes a disk image | [gui-demo-v1.23.d64](demo/gui-demo-v1.23.d64) |
+| An Ultimate or VICE, as a cartridge with nothing to load | [gui-demo-v1.23.crt](demo/gui-demo-v1.23.crt) |
 
 They all have the same build number. With the zips, keep all the files together. From a disk or an IEC folder:
 
@@ -38,8 +38,19 @@ LOAD"GUIDEMO",8
 RUN
 ```
 
-It runs on any C64. An REU makes every screen open at once, and a C64 Ultimate or Ultimate 64 adds the border
-bars and full speed. To see what a program does when something it must have is missing, run `GDHALT`: it acts as
+What your setup gives you:
+
+| Setup | What you get |
+|---|---|
+| Stock C64 with a 1541 | Everything except the folder picker and the border bars. Each screen loads from the disk when you open it |
+| C64 with an SD2IEC | The same |
+| C64 with an REU, 128K or more | The same, and every screen opens at once |
+| C64 with an SD2IEC and an REU | The same, and every screen opens at once |
+| C64 with an Ultimate II+ (REU and command interface on) | Everything except the border bars |
+| C64 Ultimate or Ultimate 64 (REU, command interface and turbo on) | Everything |
+| Turbo CPU, 40 MHz or more | Only for the border bars |
+
+To see what a program does when something it must have is missing, run `GDHALT`: it acts as
 if there is no REU.
 
 GUI Demo only demonstrates. Its songs, boards and folders are made up, and nothing is played or dialed. Its settings
@@ -50,8 +61,10 @@ backup on the disk or in the folder when you want one. The file is `guidemo.ini`
 |---|---|
 | ![The pre-loader](images/pre-loader.png) | ![The halt screen](images/halt.png) |
 | The pre-loader checks the machine before anything loads | A must-have is missing: it says what and how to fix it |
-| ![A long list with border bars](images/list-in-border.png) | ![Config](images/config.png) |
-| A long list, with its bars in the border | Settings |
+| ![A long list](images/list.png) | ![A long list with border bars](images/list-in-border.png) |
+| A long list: the letters are the left side of the box, the scroll bar is part of the right side | The same list with its bars in the border, for a fast CPU |
+| ![Config](images/config.png) | ![The screensaver](images/screensaver.png) |
+| Settings | The screensaver: the up arrow key starts it right away |
 | ![The color picker](images/color-picker.png) | ![Test Joystick](images/test-joystick.png) |
 | A dialog box: everything behind it dims | Test Joystick, for 1, 2 or 3 buttons |
 | ![Remove Favorite](images/remove-favorite.png) | ![Help](images/help.png) |

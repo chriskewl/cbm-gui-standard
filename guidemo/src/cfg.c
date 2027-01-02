@@ -19,12 +19,12 @@ u8 capture(u8 a)
     put(r + 6, 5, "\x06 or RUN/STOP cancels.", LTGRAY);
     hint_at(R_HINT, "Not RETURN, cursor keys or F-keys.");
     for (;;) {
-        k = getkey();
+        key_wait = 1; k = getkey(); key_wait = 0;
         dimmed = 0; msg_clear(); dimmed = 1;
         if (k == K_STOP || k == K_BACK) { dlg_close(); msg_clear(); sound(S_BACK); return 0; }
         /* the master keys: the program sets their jobs, never the person using it
            (fire and the stick arrive here as RETURN and the cursor keys) */
-        if (k != K_RET && k != K_UP && k != K_DOWN && k != K_LEFT && k != K_RIGHT
+        if (k != K_SAVER && k != K_RET && k != K_UP && k != K_DOWN && k != K_LEFT && k != K_RIGHT
             && (k < K_F1 || k > K_F8)) {             /* F1-F8 are $85-$8C */
             if (k == '?' || *keyname(k) != '?') break;
             dimmed = 0; msg(R_WARN, "That Key Can't Be Used"); dimmed = 1;   /* C= or CTRL and a key */
@@ -73,7 +73,7 @@ static const char *const o_delay[] = { "Off", "1 Min", "2 Min", "5 Min", "10 Min
 static const char *const o_cols[] = { "3 Columns", "2 Columns" };
 static const char *const o_hpos[] = { "Centered", "Left" };
 static const char *const o_hinv[] = { "Plain", "Inverted" };
-static const char *const o_edge[] = { "Scroll Bar", "A-Z Index", "None", "In Border" };
+static const char *const o_edge[] = { "Letters+Bar", "Scroll Bar", "None", "In Border" };
 static const char *const o_gap[] = { "None", "Half", "Full" };
 static const char *const o_side[] = { "Left", "Right" };
 static const char *const o_time[] = { "12 Hour", "24 Hour" };
@@ -121,7 +121,7 @@ static const frow crow[] = {
     { F_NUM, "Saver Delay", &S.saverdelay, OP(o_delay), 0, 4, 1, "Left and right: Off, 1 to 10 Min.", 1 },
     { F_COLOR, "Saver Color", &S.savercol, 0, 0, 0, 0, "RETURN or fire opens the colors." },
     { F_DROP, "List Columns", &S.listcols, OP(o_cols), 0, 2, 0, "3 shows more songs, 2 longer names." },
-    { F_DROP, "List Edge", &S.listedge, OP(o_edge), 0, 3, 0, "What shows at the Long List's edge." },
+    { F_DROP, "List Edge", &S.listedge, OP(o_edge), 0, 3, 0, "What shows at the Long List's edges." },
     { F_DROP, "Border Letters", &S.bletright, OP(o_side), 0, 2, 0, "Which side the A-Z letters are on." },
     { F_DROP, "Border Gap", &S.bgap, OP(o_gap), 0, 3, 0, "Space between the names and bars." },
     { F_DROP, "Hint Position", &S.hintpos, OP(o_hpos), 0, 2, 0, "Where hints like this one go." },
@@ -301,13 +301,13 @@ static void scroll_to(u8 t, u8 sel)
     u8 d, r;
     if (t == top) return;
     d = t > top ? t - top : top - t;
-    if (d >= VIS) { top = t; clrrows(3, RB); cfg_rows(t, t + VIS - 1, sel); return; }
+    if (d >= VIS) { top = t; clrin(3, RB); cfg_rows(t, t + VIS - 1, sel); return; }
     if (t > top) {
         for (r = 3; r < 3 + VIS - d; ++r) row_copy(r, r + d);
-        top = t; clrrows(3 + VIS - d, RB); cfg_rows(t + VIS - d, t + VIS - 1, sel);
+        top = t; clrin(3 + VIS - d, RB); cfg_rows(t + VIS - d, t + VIS - 1, sel);
     } else {
         for (r = RB; r >= 3 + d; --r) row_copy(r, r - d);
-        top = t; clrrows(3, 2 + d); cfg_rows(t, t + d - 1, sel);
+        top = t; clrin(3, 2 + d); cfg_rows(t, t + d - 1, sel);
     }
 }
 static void go_to(u8 from, u8 to, u8 t)

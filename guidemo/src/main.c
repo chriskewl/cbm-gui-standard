@@ -219,7 +219,8 @@ int main(void)
 {
     take_handoff();       /* what the pre-loader found; it loaded everything too */
     POKE(0xD020, 0); POKE(0xD021, 0);
-    POKE(0xD011, PEEK(0xD011) & 0xEF);
+    POKE(0xD011, PEEK(0xD011) & 0xEF);    /* the display off, before anything of ours shows */
+    waitframe();           /* (the picture being drawn goes on to its end: with turbo it would show our font) */
     memcpy((u8 *)0xE800, ckfont, 2048);    /* writes go to the RAM under the KERNAL */
     POKE(0xDD02, PEEK(0xDD02) | 3);
     POKE(0xDD00, PEEK(0xDD00) & 0xFC);      /* VIC bank 3: $C000-$FFFF */

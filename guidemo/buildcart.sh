@@ -27,7 +27,7 @@ cd ..
 echo "#define CARTLENS { $L}" > obj-cart/cartlen.h
 ca65 -t c64 -o obj-cart/loader.obj src/loader.s
 ca65 -t c64 -o obj-cart/cartb.obj src/cart.s
-cc65 -t c64 -Or -Cl $XCF -DCART -DBUILD=$BN -DVERTAG=$VT -DBUILDDATE="\"$BD $BT\"" -DTESTHALT=0 -I src -I obj-cart -o obj-cart/boot.s src/boot.c
+cc65 -t c64 -Or -Cl $XCF -DCART -DMAINLEN=0 -DBUILD=$BN -DVERTAG=$VT -DBUILDDATE="\"$BD $BT\"" -DTESTHALT=0 -I src -I obj-cart -o obj-cart/boot.s src/boot.c
 ca65 -t c64 -o obj-cart/boot.obj obj-cart/boot.s
 ld65 -C loader.cfg -Ln obj-cart/loader.lbl -m obj-cart/loader.map -o out-cart/guidemo obj-cart/loader.obj obj-cart/boot.obj obj-cart/load.o obj-cart/cartb.obj c64.lib
 echo "LOADLEN = $(stat -c %s out-cart/guidemo)" > obj-cart/loadlen.inc

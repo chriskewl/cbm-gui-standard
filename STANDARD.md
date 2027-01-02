@@ -1,6 +1,6 @@
 # Chris Kewl CBM Text-Based GUI Standard
 
-**Version 1.22**, January 1, 2027, by [Chris Kewl](https://chriskewl.com)
+**Version 1.23**, January 1, 2027, by [Chris Kewl](https://chriskewl.com)
 
 ## Purpose and scope
 
@@ -18,13 +18,13 @@ Every main screen uses the same bands, so the eye always knows where to look. Th
 
 ```text
                SIDAmp v1.0 R1                  <- row 0   top line
- ----------- Playlist: /Folder ----------      <- row 1   title bar
++---------- Playlist: /Folder ---------+       <- row 1   title bar
   UP         After All    Against All   #      <- rows 2-19  body (18 rows)
  Big Love     Brilliant    Broken Wings  A
  ...
                                                <- row 20  blank
  After All                              2:00   <- row 21  hint line
- ----------------- Mono --------- Page 1/8     <- row 22  status bar
++-- Mono ------------------ Page 1/8 --+       <- row 22  status bar
  F1 Play   F3 Random F5 Config F7 Help        <- row 23  key bar
  F2 Disk   F4 Favs   F6 About  F8 Quit        <- row 24  key bar
 ```
@@ -75,7 +75,7 @@ The line right above the status bar, on screens and with dialog boxes. What goes
 - **The words stay in columns 2 to 37.** A hint is centered. A name with a fact has the name starting in column 2 and the fact ending in column 37, always at the two ends. A name alone, when its fact isn’t known, goes where a hint goes.
 - **At most one fact.** A name too long for its room is cut with …, with a space before the fact.
 - **Two settings,** in Config with the other look settings. **Hint Position:** Centered (the default) or Left, which starts hints in column 2. **Hint Style:** Plain (the default) or Inverted.
-- **Inverted is the same colors, flipped:** black words on a strip from column 1 to 38, exactly as wide as the status bar’s line. The strip is mid gray for a hint. For a name with a fact it is light gray, turning mid gray one column before the fact. The … flips with the rest. The words are in the same columns in both styles, so nothing moves when the setting changes.
+- **Inverted is the same colors, flipped:** black words on a strip from column 1 to 38, just inside the corners of the box. The strip is mid gray for a hint. For a name with a fact it is light gray, turning mid gray one column before the fact. The … flips with the rest. The words are in the same columns in both styles, so nothing moves when the setting changes.
 - **In a list** the scroll bar stops at the last row of names, on the screen or in the border, so it is exactly as tall as the list. An A-Z index on the screen stops there too; letters in the border may use the whole height.
 
 ### Body layouts by content
@@ -99,6 +99,15 @@ A new kind of content gets a new layout only when none of these fits, and then i
 **Where the choice applies:** only on a program’s main content screens (SIDAmp’s playlist, a file browser, a BBS list). Dialog box lists, pickers and settings screens always show a scroll bar when they don’t fit; they never use the A-Z index or None, so every form and dialog box behaves the same in every program.
 
 **List padding:** a full-width list keeps one empty column on each side (column 0 and column 39), like SIDAmp’s playlist. When the list is long enough to need a scroll bar (or uses the A-Z index), that right-hand padding column is where it goes; a list that fits keeps column 39 empty.
+
+**List order:** lists are always in ABC order. Folders come first, in ABC order too, and the names after them start on a new row, so a list never looks out of order. The exception is a list people put in order themselves, such as a playlist or a slideshow: it keeps its own order and has no letters.
+
+**Letters on the left side:** in a program with sides (see Bars and status messages), a main list in ABC order with 2 or more pages has letters in column 0, in place of the left side line. The scroll bar shows on the right at the same time. A list that fits on one page has the plain side line.
+
+- **Page 1 shows # to S.** # is for names that start with a number. Later pages move on through the alphabet, only as far as the last letter they need, and stop at Z.
+- **White** means a name on this page starts with that letter. **Dark gray** means none does.
+- **Names past S:** when a page has names whose letters don’t fit, letters no name on that page uses drop out to make room, the lowest ones on the screen first.
+- **Still no room:** the page ends before the first name whose letter doesn’t fit, and the rest go on the next page. Pages can then hold different numbers of names, so the page count, + and − and the scroll bar go by where each page really starts.
 
 ### Text entry
 
@@ -159,7 +168,8 @@ Settings that take a number show the number itself. No slider bars: the standard
 The title bar (row 1) and the status bar (row 22) are drawn the SIDAmp way, by one bar routine that every program shares.
 
 - **Always whole.** Every change redraws the entire row: the line, its glow and every label. Nothing else ever writes to a bar row, so a bar is never left half-drawn or with old colors.
-- **The line.** Columns 1-38 hold the line character (columns 0 and 39 stay blank). It glows around each label: light gray (15) for the 2 characters next to it, mid gray (12) for the next 2, dark gray (11) everywhere else.
+- **The line.** It runs the full width of the screen and ends in a square corner on each side, in columns 0 and 39. The title bar’s corners turn down (screen codes $70 and $6E), the status bar’s turn up ($6D and $7D), so the two bars box the screen in. All four corners are always dark gray (11), even on the status bar, where the line right next to them can be lighter. The rest of the line glows around each label: light gray (15) for the 2 characters next to it, mid gray (12) for the next 2, dark gray (11) everywhere else.
+- **Sides are optional.** A program may close the box with a line down both sides (`$5D`, dark gray), from the title bar to the status bar. It isn’t a requirement. The sides take columns 0 and 39, and the content gets columns 1 to 38. A scroll bar stays in column 39 and is part of the right side: its rows show the scroll bar, every other row shows the side line. Hearts move to column 1. On a long list in ABC order, the letters are the left side (see Letters on the left side). A program that has sides should have them on every main screen.
 - **Items.** A bar shows up to 3 items, each reversed, in Title Case, with a space on each side. One item is centered; two go left (from column 3) and right (ending at column 37). With three, the middle one sits halfway between its neighbors, not in the middle of the screen, so the gaps match, with at least 2 columns on each side of it. The title bar always holds exactly one item, a Title, so the screen’s name is always centered in the same place; state, position and messages belong on the status bar, and machine facts in System Properties. The routine can draw up to 3 items on either bar, so a screen that truly needs more up top can be made an exception later.
 - **Roles.** Each item has a role, and the role sets its color:
 
@@ -217,7 +227,14 @@ A dialog box asks a question, reports a problem or shows a wait. There are five 
 
 **Notices and Working boxes**
 
-**Status bar or box?** A wait is any time the program is busy and can’t be used until it finishes. If the job normally takes less than 2 seconds, it shows an Alert in the status bar (Saving: Settings) and then a Done. If it normally takes 2 seconds or more, or there is no way to know (a big folder, a network drive, dialing), it gets a Working box. The 2 seconds is a starting point, to be changed if it feels wrong in real programs.
+**Status bar or box?** A wait is any time the program is busy and can’t be used until it finishes. If the job normally takes less than 2 seconds, it shows an Alert in the status bar (Saving: Settings) and then a Done. If it normally takes 2 seconds or more, or there is no way to know (a big folder, a network drive, dialing), it gets a Working box. Reading what goes in a new screen has its own timing, below. The 2 seconds is a starting point, to be changed if it feels wrong in real programs.
+
+**Draw the screen first, then load what goes in it.** Before a program reads something for a new screen, it draws that whole screen: title bar, status bar and keys. Only the middle is empty, and the status bar says what it’s doing. Then it loads the contents. There is never a blank screen, or one with parts missing, while something loads. If that takes a while, the Working box comes over that screen:
+
+- **On an Ultimate,** after 1 second, so quick folders don’t make it flash.
+- **From a C64’s own drives,** at once, because those are never quick.
+
+<!-- -->
 
 - **No Alert kind.** A plain notice that needs no answer (“Saved: Favorites”) goes in the status bar as a Done or Info message, never a dialog box. A dialog box comes up only when something needs an answer or went wrong.
 - **Working, can be stopped** (reading a folder, searching): the task in the title (“Reading Folder”), what it works on (the path), and a live count in light green (“Entries 240”, or “Entries 240 of 454” when the total is known). One Cancel button, selected; ← and RUN/STOP cancel too.
@@ -364,7 +381,7 @@ F1-F4 hold the program’s own jobs of those kinds; a program with no job of a k
 
 F5 (Config), F7 (Help), F6 (About) and F8 (Quit) are fixed, so a program’s own jobs go on F1, F3, F2, F4, in that order of importance. Anything that destroys data never sits on F1 and always asks with a Confirm dialog box.
 
-F5, F6, F7 and F8 must mean Config, About, Help and Quit on every main screen.
+F5, F6, F7 and F8 must mean Config, About, Help and Quit on every main screen. F6 is About only there: on any other screen it’s up to the program.
 
 **Inner screens** (Config, Help, About, Now Playing, anything opened from a main screen) follow three rules:
 
@@ -372,7 +389,7 @@ F5, F6, F7 and F8 must mean Config, About, Help and Quit on every main screen.
 2. **The key that opens a screen closes it.** F5 opens and closes Config; F7 opens and closes Help. So F7 means Help everywhere, inside Config too.
 3. **Cursor keys do the moving.** Up/down picks an item; left/right steps a number. RETURN opens a drop-down, flips a checkbox or steps a number forward.
 
-An inner screen’s key bar shows only what that screen adds. About and Quit belong to the main screens, so they are never on an inner screen’s key bar, and F6 and F8 do nothing there (except F6 closing About). Help stays where it helps with that screen: F7 in Config opens Help at the Config page. Config, for example:
+An inner screen’s key bar shows only what that screen adds. About and Quit belong to the main screens, so they are never on an inner screen’s key bar. F6 is up to the program there, and its word on the key bar says what it does; a program with no use for it leaves it off. F6 closes About, and F8 does nothing. Help stays where it helps with that screen: F7 in Config opens Help at the Config page. Config, for example:
 
 ```text
  F1 Save   F3 Undo   F5 Back   F7 Help
@@ -394,6 +411,7 @@ An inner screen’s key bar shows only what that screen adds. About and Quit bel
 - **H** shows help on screens where letters have jobs (Now Playing).
 - **\*** marks or unmarks a favorite (see Favorites).
 - **C= + a key** is for less common jobs (SIDAmp: C= HOME sets the Music Folder).
+- **↑** (the up arrow key, next to RESTORE) starts the screensaver right away on any screen. That includes a live terminal. Only in a text box does it type its own character (see Standard screens).
 - **RUN/STOP** cancels what’s going on (a long read, a wait), and is Back on an inner screen. It never quits the program.
 - **RESTORE** does nothing, so a stray press can’t crash or exit. A program that switches the KERNAL out sets the NMI vector in the RAM underneath too ($FFFA), not just $0318, or RESTORE can still crash it at that moment.
 - **Joystick:** handled by the shared Joystick module (see Joystick module below). Without the module, a program has no joystick support.
@@ -450,11 +468,13 @@ Every program has these six screens, built the same way.
    - **A note under a group** (“Gray settings need an Ultimate.”) takes no room when it doesn’t apply: neither it nor the blank row above it.
 4. **About (F6).** The first page is laid out the same in every program, with a System button that opens System Properties (see The About screen). Then pages for Credits, Thanks and Testers. Pages turn as in Help.
 5. **Messages.** Short messages go on the status bar as an Alert, Warn or Done item (see Bars and status messages). Anything longer, any question and any error gets a dialog box (see Dialog boxes).
-6. **Screensaver.** Every program that can sit idle has one. Logo is the first choice and the default: the program’s whole logo block, its PETSCII logo and its words with the build line, moving as one piece (see The logo). It starts after 2 minutes by default; both are Config settings. Nothing else draws while it’s on: no cursor, no message, no clock. Any key or joystick move ends it and brings the screen back exactly as it was.
+6. **Screensaver.** Every program that can sit idle has one. Logo is the first choice and the default: the program’s whole logo block, its logo and its words with the build line, moving as one piece (see The logo). It starts after 2 minutes by default; both are Config settings. Nothing else draws while it’s on: no cursor, no message, no clock. Any key or joystick move ends it and brings the screen back exactly as it was.
+   - **Screensaver key:** the up arrow key (↑, next to RESTORE) starts the screensaver right away on any screen, even when Saver Delay is Off. While you type in a text box, the key types its own character instead. A live terminal is not a text box: the key starts the screensaver there too, and a program that needs to send ↑ to the other side picks a different key for that. It is a master key, so it can’t be assigned to anything else. Every program’s Help lists it.
+   - **Screens people read or watch:** the screensaver doesn’t start by itself on a screen people look at without pressing keys, such as lyrics or meters. Each program decides which screens those are. The screensaver key still works there.
 
 ### The logo
 
-Every program has a PETSCII logo, the same one on the boot screen and in the Logo screensaver.
+Every program has its own logo, the same one on the boot screen and in the Logo screensaver. It’s made of PETSCII, the program’s own characters or sprites, each program’s choice, so every program can have a look of its own.
 
 ```text
  column 0       89
@@ -469,10 +489,16 @@ Every program has a PETSCII logo, the same one on the boot screen and in the Log
 
 **The build line** is the date and time the program was built, the same on the boot screen, in About and in the Logo screensaver. A test build has its build number in front: `BUILD 214 2026-12-21 10:58`. A public release, release candidates included, leaves the number off this line: `2026-12-21 10:58`. One switch when building picks test or public. About always shows the build number, in public releases too, on a row of its own, so a bug report can name the exact build. The build number goes up by one with every build and keeps counting through the small steps (v1.2 Build 139, v1.22 Build 162). It starts again at 1 only at a new minor or major version (v1.3 Build 1, v2.0 Build 1).
 
+**Test build file names:** the short program name, the version, then b and the build number, like `STU-v0.45-b143.d81`. The version is the one the screen shows now, not the next one. The build number is the same one the build line and About show, with no leading zeros. There is no “nightly” or “test” in the name: the b part says it isn’t a release. Release files have no build number in their names.
+
 - **Size:** at most 8 columns by 5 rows, in columns 0-7 and rows 0-4.
 - **Why 8:** each step’s mark, `[  OK  ]`, is 8 columns wide too. Column 8 stays blank, and every word on the screen, beside the logo and in the steps under it, starts in **column 9**.
 - **A narrower logo is centered** in the 8 columns. An even width (8 or 6) centers exactly; with an odd one, the extra column goes on the left.
-- **In the Logo screensaver** the block keeps the same spacing: the logo, one blank column, the words, build line included. It sits still and jumps to a new place every 10 seconds, always whole on the screen.
+- **A logo from a program’s own characters:** each program picks which of the C64’s stock PETSCII characters it redraws for its logo, up to 40, from the ones its loading screen and Logo screensaver don’t use. They’re redrawn in a copy of the C64’s own font in RAM, never in ck.fnt. 40 cover the whole 8 x 5 area, 64 x 40 pixels, with one color for each character. Every other character stays the C64’s own. It works on any C64 and can’t disturb a drive.
+- **A sprite logo** uses up to 8 sprites, in the same 8 x 5 area, and sits still. It goes off when the loading screen does. C64U 2600 is the one to copy: `drawlogo` in its `startup.asm`.
+- **Sprites and drives don’t mix** (workaround W13). C64U 2600 can keep its sprites on because it loads through an Ultimate’s command interface. A program that loads from a drive turns them off for that, and shows a logo made of characters in their place, so the spot is never empty.
+- **What counts as a drive:** anything on the IEC bus, including SD2IEC and an Ultimate’s emulated drives and Software IEC folder. Loading through the command interface doesn’t, so sprites can stay on.
+- **In the Logo screensaver** the block keeps the same spacing: the logo, one blank column, the words, build line included. It sits still and jumps to a new place every 10 seconds, always whole on the screen. Sprites move together with the words.
 
 ### The About screen
 
@@ -481,11 +507,11 @@ Page 1 is the same formula in every program, so everybody knows where to look.
 ```text
  column 1         17
   QQQQQQQQQQQQQQQ                           <- row 3   the QR code, rows 3-17
-  QQQQQQQQQQQQQQQ GUI Demo v1.22            <- row 4   name and version
+  QQQQQQQQQQQQQQQ GUI Demo v1.23            <- row 4   name and version
   QQQQQQQQQQQQQQQ CBM Text GUI Standard     <- row 5   what it is
   QQQQQQQQQQQQQQQ by Chris Kewl             <- row 6   credit
-  QQQQQQQQQQQQQQQ Build 162                 <- row 7   build number
-  QQQQQQQQQQQQQQQ 2026-12-31 23:16          <- row 8   build date and time
+  QQQQQQQQQQQQQQQ Build 178                 <- row 7   build number
+  QQQQQQQQQQQQQQQ 2027-01-02 00:42          <- row 8   build date and time
   QQQQQQQQQQQQQQQ
   QQQQQQQQQQQQQQQ Free Software:            <- row 10  license
   QQQQQQQQQQQQQQQ GPL-3.0                   <- row 11
@@ -511,7 +537,7 @@ Page 1 is the same formula in every program, so everybody knows where to look.
 **System Properties** has the facts, in two groups:
 
 - **This Program:** Program, Version, Build Number, Build Date, and Settings (where they are saved: This Disk, This Cartridge or /Flash/saves).
-- **This Computer:** Computer, CPU, REU, each SID’s address and chip, the drives the program uses, and Video (PAL or NTSC).
+- **This Computer:** Computer, CPU, REU, each SID’s address and chip (up to four get a row each, more go two to a row), the drives the program uses, and Video (PAL or NTSC).
 
 Its key bar has only <- Back, at the right end, and that goes back to page 1. F6 and RUN/STOP do the same. On screen it’s always a computer, never a machine.
 
@@ -622,7 +648,7 @@ Settings live in one plain-text file a person can read and fix by hand.
 
 - **The field:** each action shows its key in yellow (the key color in hints). Selected: the value gets the cyan bar like any setting.
 - **RETURN or fire** opens a yellow-framed Working box: “Press the new key for \<action>.” and a green “Waiting…”. The next key pressed becomes the key. **← and RUN/STOP cancel.** Any key that isn’t a master key can be assigned, SPACE included; a master key is refused with a Warn (Master Key: Can’t Be Used).
-- **Never assignable:** the master keys, whose jobs the program sets, never the person using it. They are ← and RUN/STOP (Back), RETURN (press or open), the four cursor keys (move) and all the F-keys, F1-F8 (each program chooses its own jobs for F1-F4; F5-F8 are Config, About, Help and Quit everywhere). RESTORE is locked too: it does nothing in any program. SHIFT, C= and CTRL are modifier keys, so none of them can be set by itself.
+- **Never assignable:** the master keys, whose jobs the program sets, never the person using it. They are ← and RUN/STOP (Back), ↑ (the screensaver), RETURN (press or open), the four cursor keys (move) and all the F-keys, F1-F8 (each program chooses its own jobs for F1-F4; F5-F8 are Config, About, Help and Quit on every main screen). RESTORE is locked too: it does nothing in any program. SHIFT, C= and CTRL are modifier keys, so none of them can be set by itself.
 - **Already used:** a box asks “\<key> is already \<other action>. Swap them? \<other action> gets \<old key>.” with Swap / Cancel, so two actions never share a key and none is left without one. After a swap, a Done message: “Swapped Two Keys”.
 - **Joystick buttons** use the same box: “Press the new button for \<action>.”, with the \[1\] \[2\] \[3\] boxes from the Joystick module.
 - A **Default Keys** row at the end of the group puts every key back, after a Confirm.
@@ -664,11 +690,11 @@ Settings live in one plain-text file a person can read and fix by hand.
 
 ## Hardware and drives
 
-One build runs on everything: the program finds out what the machine has and uses the best of it, and says what it found.
+One build runs on every machine the program supports: it finds out what the machine has and uses the best of it, and says what it found.
 
 | Hardware | Rule |
 | --- | --- |
-| Stock C64, 1541 | The floor. The program must start and do its core job here, even if slowly or with less. A program made for the Ultimate is the exception: its must-haves say so, and the pre-loader halts without them. |
+| Stock C64, 1541 | Each program decides what it gives a stock C64: everything, some or nothing (see Program requirements). If it’s nothing, its must-haves say so, and the pre-loader halts. |
 | REU | Used when present (caches, big files, more room); its size shows on the boot screen and in System Properties. Not required for the core job unless it’s on the program’s must-have list. |
 | C64 Ultimate / Ultimate 64 / Ultimate II+ | The command interface, turbo speed and the Ultimate’s drives are used when found. |
 | Turbo CPU | Speed shows on the boot screen and in System Properties. Timing-critical code (music, raster effects) must still run at the right speed. |
@@ -676,43 +702,153 @@ One build runs on everything: the program finds out what the machine has and use
 
 - **One build for every device.** The disks and the IEC folders hold the same files, and the program decides at run time. The cartridge is the same source and the same build number, built once more, because its parts come from the cartridge and not from a drive.
 - **Degrade, don’t fail.** Without the REU or the Ultimate, the feature that needs it goes quiet or dims its key, and the program says why once.
-- **What a stock C64 gets.** Say in one sentence what the program is for. That has to work on a stock C64, even if it’s slower there. Everything else can need an REU, unless it costs almost nothing.
 - **Settings can name a feature the machine lacks** (Music Drive: Ultimate with no REU): the program falls back and keeps the setting for the machine that has it.
-- **Test order:** VICE first, then a real C64 Ultimate, then testers.
+- **Test order:** VICE first, then a real C64 Ultimate, then every setup in the program’s requirements table, then testers.
 
-**The pre-loader**
+### Program requirements
+
+Every program draws its own line: what a stock C64 gets, and what needs more. It can give a stock C64 everything, a part, or nothing. The line is decided before the program is built, and it’s easy to find.
+
+**A stock C64** is the 1982 machine: 1 MHz, 64K, one SID and a 1541. No REU, no turbo, no Ultimate.
+
+Each program fills in this table. This one is the plan for SIDAmp v1.0 R3:
+
+| Setup | What it gets |
+| --- | --- |
+| Stock C64 | Some: plays songs, with playlists and folders |
+| C64 with an SD2IEC (not tested yet) | Some: the same, with room for many more songs |
+| C64 with an REU (512K) | Everything except songs with 3 to 8 parts |
+| C64 with an SD2IEC and an REU (512K, not tested yet) | The same, with room for many more songs |
+| C64 with an Ultimate II+ (REU on) | The same as with an REU, and it can also be the music drive |
+| C64 Ultimate or Ultimate 64 (REU on) | Everything, with up to 8 SIDs, and it can also be the music drive |
+| Turbo CPU | Not Needed, except for songs with 3 to 8 parts and for skipping 10 seconds in a song |
+
+- **The answer for each setup** is Everything, Some (and what), Nothing, or Not Needed.
+- **Rows are real setups.** List each one that changes what people get, combinations included. Leave out the ones that don’t matter to the program.
+- **Name the amount:** the smallest REU (512K) or the slowest turbo (40 MHz). Other needs get their own row: a second SID, a modem, the Ultimate’s command interface.
+- **Respect real REUs.** People still use the originals: the 1700 (128K), the 1764 (256K) and the 1750 (512K). Each program names the smallest REU it needs, and aims as low as it can, down to 128K. With less than that, it works as if there were no REU, and says so.
+- **Storage and memory are different needs.** An SD2IEC or Pi1541 gives room for files. An REU gives room to work. One never stands in for the other.
+- **An SD2IEC isn’t a 1541 inside.** A program that runs its own code in the drive has to work without it there, or say that it needs a real 1541.
+- **An Ultimate II+ counts as an REU and storage in one.** It doesn’t make the C64 faster, so it never meets a turbo CPU requirement. It adds the command interface and exact 1541 drives, which an SD2IEC doesn’t have.
+- **On an Ultimate, a .cfg file can turn on what the program needs:** the REU, its size, the command interface, and the turbo on machines that have one. It sits beside the program with the same name (`sidamp.prg`, `sidamp.cfg`) and works when the program is started from the Ultimate’s menu. It isn’t saved to flash. The program still checks what it has, because people can start it without the .cfg.
+- **Every row is tested on the real thing before a release.** An emulator on a PC doesn’t count, but the 1541 built into an Ultimate does count as a 1541. The program has to start, do what the row promises, and save its settings there. Until then the row says “not tested yet”, and a release never promises a row that hasn’t passed.
+- **The pre-loader keeps the line.** What the smallest setup must have is a must-have in `needs.h`, so a machine below the line gets the halt screen, with what’s missing and how to fix it. The rest are nice-to-haves.
+- **People see it before they download:** the table is in the repo’s README and on the release page.
+- **The line only moves with a new version,** and the changelog says so.
+
+**Placing the line**
+
+1. Say in one sentence what the program is for.
+2. Find the smallest setup that can do that well. Anything smaller gets Nothing.
+3. Whatever that sentence needs stays on that setup, even if it’s slower there.
+4. Everything else can need more, unless it costs almost nothing.
+
+### The pre-loader
 
 The file the user starts is a small pre-loader. It looks at the machine first, and nothing else loads until it knows the program can run. It is the same code in every program; only its table of needs changes, with each item marked must-have or nice-to-have. The order is always:
 
 1. **Logo and build line.**
-2. **Check the machine:** computer and PAL or NTSC, REU and its size, SIDs, the Ultimate’s command interface. One line each.
+2. **Check the machine:** computer and PAL or NTSC, REU and its size, every SID, the Ultimate’s command interface. One line each.
 3. **Compare with the table.** A missing nice-to-have gets a WARN line that says what the user loses (NO ULTIMATE: NO FOLDER PICKER). A missing must-have gets a FAILED line with what the program needs, what the machine has (NEEDS 40 MHZ, HAS 1) and how to fix it. All missing must-haves are shown at once, then it halts: THIS PROGRAM CAN’T RUN HERE, NOTHING WAS LOADED, and any key resets the machine. There is no way to continue.
-4. **Find and load the files,** one line per file. With a big enough REU every part goes there; without one, parts load when they’re needed, and a screen that takes a moment to load says so on the status bar (Loading: System). Parts this machine can’t use are skipped.
+4. **Find and load the files,** one line per file. With a big enough REU every part goes there; without one, parts load when they’re needed, and a screen that takes a moment to load says so on the status bar (Loading: Config). Parts this machine can’t use are skipped.
 5. **Turbo on, last of all,** then the speed is measured and shown (CPU: 64 MHZ). Loading always runs at normal speed, because a real drive needs exact timing.
 6. **Start the program.** It gets everything the pre-loader found and doesn’t check again. The finished screen stays up 1 second, or 2 if there was a WARN; nothing waits for a key.
 
 - **The main job is never interrupted to load a screen.** A key whose screen would have to load from a drive right then is gray, cap and word, until the job is done (a song, a call, a file transfer). With an REU it’s never gray for this reason. Help for the screen you’re on always works, because it loads together with that screen.
-- **Give the REU a moment.** On an Ultimate II+, a byte written to the REU right after a program starts can be stored wrong. Wait half a second before using it, and measure its size twice.
-- **Turbo comes late on an Ultimate.** It keeps the turbo off for about 2.6 seconds after it starts a program, whatever the program asks for. Step 5 waits for it, up to 3.5 seconds from the start.
+- **Check every REU transfer,** and repeat it if it didn’t arrive (workaround W1).
+- **The loading screen keeps the C64’s own font** for as long as any of it is on the screen. The program clears the screen or turns the display off first, and only then switches to ck.fnt.
+- **No dialog box over the loading screen.** While the loading screen is up, a problem gets a WARN or FAILED line there, with the real reason. A dialog box waits until the screen is cleared and ck.fnt is on: drawn in the C64’s own font, its capitals come out as graphics.
+- **Every SID is found,** up to 8. Oscillator 3 of a real SID reads 0 while its test bit is on, then counts up steadily (an ARMSID differs: workaround W9). An empty address can’t do that, and a copy of another SID moves that one too. The search covers `$D420`-`$D7E0` and `$DE00`-`$DFE0`, but skips `$DF00` and up when there’s an REU or the command interface, and both pages in a cartridge.
+- **Turbo comes late on an Ultimate.** It keeps the turbo off for about 2.6 seconds after it starts a program, whatever the program asks for. Step 5 waits for it, up to 3.5 seconds from the start (workaround W8).
 - **Nothing is drawn in the borders until the turbo is on,** about 3 seconds after an Ultimate starts the program. Drawn sooner, border bars flicker until it arrives. The screen itself, all 40 x 25 characters, can be drawn right away. The program measures the speed to know the turbo is on; it never just counts seconds. If the turbo doesn’t come on, the borders stay empty.
 - **A program that can’t run without turbo** checks the speed in step 2, so nobody sits through a load only to be told no. It turns the turbo off again to load, and back on in step 5.
-- **With the turbo on,** time things by the screen or a timer chip, never by counting loops, and turn the turbo off while anything loads from a drive.
+- **With the turbo on,** time things by the screen or a timer chip, never by counting loops, and turn the turbo off while anything loads from a drive or saves to it, from OPEN to CLOSE (workaround W2).
 - **GUI Demo’s pre-loader is the one to copy**: `boot.c`, `loader.s`, `load.s` and `handoff.h` hold the code, and `needs.h` holds the table. A new program changes the table, the logo and the list of files. `gdhalt` shows the halt screen on any machine.
 
-**Working with an Ultimate**
+### Working with an Ultimate
 
-What we learned the hard way, on official firmware (C64 Ultimate 1.2.1, Ultimate 64-II 3.16).
+What we learned the hard way, on official firmware (C64 Ultimate 1.2.1, Ultimate 64-II 3.16). Its faults, and the way around each one, are under Workarounds.
 
 - **The command interface is off** until the user turns it on (Command Interface, in the Ultimate’s C64 and Cartridge Settings). A cartridge finds the drives only when it’s on.
-- **A file can arrive short.** Loading from the Ultimate’s Software IEC drive now and then ends early with no error. Check that the end of every file is there, and load it again if it isn’t, up to 3 tries. A test build shows a \* on the file’s line for each extra try.
 - **Names on the Software IEC drive:** a sequential file gets `.seq` added in the folder. A program that writes the same file through the command interface uses that name too (`SIDAMP.INI.seq`).
-- **Network folders are remembered.** The Ultimate keeps its own copy of files it read from an FTP folder, even after a restart. A new build can seem to be the old one, and a file read back after a save can be the version before it. So before the program reads its backup, it deletes the Ultimate’s copy of that file (its name ends in the file’s own name, in capitals when the IEC drive wrote it), through the second DOS channel. A file it just wrote isn’t read back from there; the drive’s answer is enough. Clear `/Temp/cache/ftp` before testing a new build from a network folder.
-- **Asking about a file** (DOS command FILE_STAT) needs a zero byte after the name.
 - **The time:** DOS command `$26` (GET_TIME) gives the Ultimate’s own date and time, like `2026/12/31 21:35:40`. The dates in saves come from it, so the Ultimate’s clock has to be right.
-- **Restarting in code:** the KERNAL’s IOINIT switches BASIC back in, so code at `$A000`-`$BFFF` can’t call it. A cartridge’s ROM at `$8000` only shows while `$01` is `$37`.
+- **Restarting in code:** the KERNAL’s IOINIT switches BASIC back in, so code at `$A000`-`$BFFF` can’t call it. Writing `$37` to `$01` does the same, so a reset has to run from lower memory. A cartridge’s ROM at `$8000` only shows while `$01` is `$37`.
 - **Line ends in cc65:** on the C64, write `\n` for a CR. `\r` and `\x0D` come out as a line feed.
 
-**Missing hardware**
+### Workarounds
+
+A workaround is a step around a fault that isn’t ours to fix, in firmware, a drive or a chip. Each one is listed here until it’s no longer needed, like a known error in ITIL.
+
+- **Each has a number** (W1, W2), and a number is never used again. Code, docs and mail name it together with its report: `WORKAROUND W1 (#1329)`. That way every place is easy to find once the fault is fixed.
+- **Open** means not fixed yet. **Fixed in Nightly** means the fix is only in Gideon’s nightly builds, not in an official release. We test nightlies on an Ultimate 64-II. The C64 Ultimate has its own firmware from Commodore, so a fix reaches it separately, and it has its own column. **Permanent** means the hardware or firmware is made that way, so the workaround stays.
+- **A workaround can go** when official firmware has the fix for every machine it affects, and our own test passes without it. From then on the program says which firmware it needs. Chris decides, and the entry moves to a Retired list with the version that dropped it.
+- **The list is checked before every release** of the standard.
+- **Found a new one?** Mail gui-standard: what happens, on which machine and firmware, how to see it, and the link to the report.
+
+Status on January 1, 2027. Official firmware is 1.2.1 on the C64 Ultimate and 3.16 on the others.
+
+| No. | Problem | Ultimate 64 and Ultimate II+ | C64 Ultimate |
+| --- | --- | --- | --- |
+| W1 | The REU drops out for a moment after a program starts | Fixed in Nightly ([#1329](https://github.com/GideonZ/1541ultimate/issues/1329), [#1293](https://github.com/GideonZ/1541ultimate/pull/1293)) | Not seen |
+| W2 | Files go bad at turbo speed, with JiffyDOS | Open ([#1204](https://github.com/GideonZ/1541ultimate/issues/1204)). An Ultimate II+ has no turbo | Open |
+| W3 | A program can’t ask which folder it was started from | Fixed in Nightly ([#1185](https://github.com/GideonZ/1541ultimate/issues/1185)) | Open |
+| W4 | A file can arrive short from the Software IEC drive | Open, cause not known. It may be [#1120](https://github.com/GideonZ/1541ultimate/issues/1120) | Open |
+| W5 | Network folders are remembered | Open ([#1226](https://github.com/GideonZ/1541ultimate/issues/1226)) | Open |
+| W6 | Asking about a file can fail when the file is there | Fixed in Nightly ([#1321](https://github.com/GideonZ/1541ultimate/issues/1321)) | Open |
+| W7 | A network folder stops listing after about 241 entries | Fixed in Nightly ([#1230](https://github.com/GideonZ/1541ultimate/issues/1230)) | Open |
+| W8 | Turbo comes late | Not reported. It looks intended. An Ultimate II+ has no turbo | The same |
+| W9 | An ARMSID answers differently | Permanent | Permanent |
+| W10 | The command interface can stop answering | Fixed in Nightly ([#1278](https://github.com/GideonZ/1541ultimate/issues/1278)) | Open |
+| W11 | Testing only: reading the C64’s memory over the network spoils what’s loading | Open ([#1120](https://github.com/GideonZ/1541ultimate/issues/1120)). Nightlies also have [#1256](https://github.com/GideonZ/1541ultimate/issues/1256) | Open |
+| W12 | The list of drives leaves out the network drive | Permanent, hidden on purpose | Permanent, hidden on purpose |
+| W13 | JiffyDOS reads byte by byte three times slower with sprites on. Any C64 | Permanent | Permanent |
+| W14 | A 1541 can refuse to save, with error 74. Any C64 | Permanent | Permanent |
+
+**What to do**
+
+- **W1, the REU drops out.** The firmware turns the REU off for about 0.1 ms, once. On our Ultimate II+ that came 7 ms to 3.2 seconds after the start, later with a cartridge image set. Anything sent to or from the REU right then is lost, with no error. So check every transfer: read the registers back, move the data, compare it with the REU’s own compare command (`$93`), and repeat it if it didn’t arrive. Don’t wait before using the REU: no wait is long enough to be sure. Code: `_reu_go` in `load.s`.
+- **W2, files go bad at turbo speed.** A pause of more than about 8 ms between two bytes spoils the data, and the drive still says everything is OK. So stay at 1 MHz from OPEN to CLOSE, whether the program reads or saves. The command interface doesn’t use the serial bus, so this isn’t about files read that way.
+- **W3, the start folder.** Ask for it first (DOS command `$15`): nightly firmware answers. If there’s no answer, search the drives for the program’s own files, skip copies from another version, and keep looking. A program started over the network gets no answer there either. Code: `find` and `files_here` in `boot.c`.
+- **W4, a file arrives short.** Loading now and then ends early with no error. Check that the end of every file is there, and load it again if it isn’t, up to 3 tries. A test build shows a \* on the file’s line for each extra try.
+- **W5, network folders are remembered.** The Ultimate keeps its own copy of files it read from an FTP folder, even after a restart. A new build can seem to be the old one, and a file read back after a save can be the version before it. So before the program reads its backup, it deletes the Ultimate’s copy of that file (its name ends in the file’s own name, in capitals when the IEC drive wrote it), through the second DOS channel. A file it just wrote isn’t read back from there; the drive’s answer is enough. Clear `/Temp/cache/ftp` before testing a new build from a network folder.
+- **W6, asking about a file.** Put a zero byte after the name in the DOS command FILE\_STAT.
+- **W7, long network folders.** Keep a folder that’s read over FTP under 240 entries.
+- **W8, turbo comes late.** See The pre-loader, step 5: measure the speed, never count seconds.
+- **W9, ARMSID.** With its test bit on, oscillator 3 of an ARMSID reads `$FF`, where a real SID reads 0. Once it runs it can skip up to 11 steps at a time. Code: `quiet` and `climbs` in `boot.c`.
+- **W10, the command interface stops answering.** When an answer comes in several pieces, the Ultimate can miss the program’s “got it” and stay busy for good. So after each accept (`$02` to `$DF1C`), wait until bit 1 of `$DF1C` is 0 before looking for the next piece. And never wait forever: give up after 20 seconds, abort the command (`$04`), and say what didn’t work. Code: `_uci_ack` and `late` in `load.s`.
+- **W11, reading memory while something loads.** This is for our tests and the C64 hub, not for the programs. A file loading from a drive can lose bytes with no error, and on a nightly so can an answer from the command interface. The gap can be in the middle of a file, where the check in W4 doesn’t see it. Don’t read the C64’s memory until the program has finished loading.
+- **W12, the network drive isn’t in the list.** Listing `/` gives the SD card, the USB sticks, Flash and Temp, but not `/ftp`, though going there works. The firmware marks it as hidden on purpose, and a program can’t ask for hidden entries. So a folder picker or a search tries `/ftp` itself. Going through a whole network drive takes minutes, so GUI Demo looks 2 levels deep on every drive first, then 2 levels on the network, and only then 4 levels on the drives. Code: `find` in `boot.c`.
+- **W13, JiffyDOS with sprites.** When a program reads or writes a file byte by byte, JiffyDOS turns the sprites off for every byte, and waits each time if any were on. Reading a 12K file that way took 6.3 seconds with sprites off and 20.1 seconds with them on. A normal LOAD isn’t slower. So turn all sprites off (0 to `$D015`) from OPEN to CLOSE, and keep interrupts from turning them back on. After turning them off, wait one full frame before OPEN: a sprite that is already being drawn can still spoil a byte, with no error.
+- **W14, error 74 on a 1541.** When a program opens the directory with a file name (`$0:NAME`) that isn’t on the disk, and the disk has more than 8 files, every new file after that fails with 74, DRIVE NOT READY, and nothing is written. The original 1541 ROM and JiffyDOS’s 1541-II ROM both do it, the original 1541-II ROM doesn’t. So never open the directory by name: read all of it (`$`) and look for the name.
+
+**What we’ve reported**
+
+Everything we’ve logged with other projects for our Commodore programs, newest first. Search the project’s list before adding one, and add it here when it’s posted.
+
+| Report | About | Status | Workaround |
+| --- | --- | --- | --- |
+| [1541ultimate #1329](https://github.com/GideonZ/1541ultimate/issues/1329) | The REU drops out after a program starts | Fixed in Nightly | W1 |
+| [1541ultimate #1328](https://github.com/GideonZ/1541ultimate/issues/1328) | Request: update the firmware remotely | Open | None |
+| [1541ultimate #1327](https://github.com/GideonZ/1541ultimate/issues/1327) | The overlay menu is missing from the video stream | Open | None |
+| [1541ultimate #1277](https://github.com/GideonZ/1541ultimate/issues/1277) | A program’s palette also changes the Ultimate’s menu | Fixed in Nightly. Open on the C64 Ultimate | None |
+| [1541ultimate #1230](https://github.com/GideonZ/1541ultimate/issues/1230) | FTP folders stop listing after about 241 entries | Fixed in Nightly. Open on the C64 Ultimate | W7 |
+| [1541ultimate #1226](https://github.com/GideonZ/1541ultimate/issues/1226) | Cached FTP files are never refreshed | Open | W5 |
+| [1541ultimate #1204](https://github.com/GideonZ/1541ultimate/issues/1204) | Files go bad at turbo speed | Open | W2 |
+| [1541ultimate #1203](https://github.com/GideonZ/1541ultimate/issues/1203) | Request: a full-frame picture the C64 can write to | Open | None |
+| [GTUltra #96](https://github.com/jpage8580/GTUltra/issues/96) | Request: support for .SAX music | Open | None |
+| [ultimate64-manager #187](https://github.com/sandlbn/ultimate64-manager/issues/187) | A window opens and closes every 30 seconds | Closed | None |
+| [SIDKick-pico #189](https://github.com/frntc/SIDKick-pico/issues/189) | Getting stereo out of a C64 Ultimate | Closed | None |
+| [SIDKick-pico #188](https://github.com/frntc/SIDKick-pico/issues/188) | The name of a pin on the C64 Ultimate’s board | Closed | None |
+| [1541ultimate #707](https://github.com/GideonZ/1541ultimate/issues/707) | Request: a VIC-II Kawari video mode | Open | None |
+
+Reported by others, with our test results added:
+
+| Report | About | Status | Workaround |
+| --- | --- | --- | --- |
+| [1541ultimate #1201](https://github.com/GideonZ/1541ultimate/issues/1201) | The Ultimate stops answering on the network around a hang-up | Open | None |
+| [1541ultimate #1185](https://github.com/GideonZ/1541ultimate/issues/1185) | A program can’t ask which folder it was started from | Fixed in Nightly. Open on the C64 Ultimate | W3 |
+
+### Missing hardware
 
 - **Can’t run without it** (a must-have is missing): the pre-loader halts before anything loads (see The pre-loader). When changing one of the program’s own settings would fix it, the program starts and shows an Error dialog box instead. First what’s missing, in white (“Ultimate Mode needs a C64 Ultimate or Ultimate 64.”), then how to fix it, in light gray (“Turn on the Command Interface in the Ultimate menu, or pick a different Music Drive.”). Buttons: Settings / Quit.
 - **Runs without it** (a nice-to-have is missing: second SID, REU, fast CPU): no dialog box. The pre-loader shows a WARN line, then the program starts and drops what it can’t do; the boot screen and System Properties show what it found. Settings that need the missing hardware are gray and skipped, with one dark gray note under the group saying why (“Gray settings need a fast CPU.”); a gray setting shows its off value.

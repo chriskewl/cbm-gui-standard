@@ -18,14 +18,13 @@ u8 cached[7];
 /* each part's real length: a fetch must not write over the work bytes of the part that called it */
 extern char _OVRO3_RUN__[], _OVRO3_SIZE__[], _OVRO4_RUN__[], _OVRO4_SIZE__[], _OVBS5_RUN__[], _OVBS5_SIZE__[];
 extern const u16 ovend[7];              /* where each whole part ends in memory (ovtab.s) */
+extern u8 rreg[7];
+u8 __fastcall__ reu_go(u8 cmd);         /* load.s */
 void reu_part(u8 n, u8 cmd)
 {
-    u16 len = ovend[n] - 2 - OVSTART;
-    POKE(0xDF02, OVSTART & 255); POKE(0xDF03, OVSTART >> 8);
-    POKE(0xDF04, 0); POKE(0xDF05, 0); POKE(0xDF06, n);       /* part n lives in REU bank n */
-    POKE(0xDF07, len & 255); POKE(0xDF08, len >> 8);
-    POKE(0xDF0A, 0);
-    POKE(0xDF01, cmd);                                          /* $90 stash, $91 fetch */
+    *(u16 *)rreg = OVSTART; rreg[2] = 0; rreg[3] = (n - 1) << 5; rreg[4] = 1;     /* 8K each in bank 1, so a 128K REU will do */
+    *(u16 *)(rreg + 5) = ovend[n] - 2 - OVSTART;
+    reu_go(cmd);                                                /* $90 stash, $91 fetch */
 }
 
 /* ---- loading a part, the way SIDAmp loads its .OBJ files ----
@@ -128,7 +127,8 @@ static u8 load(u8 n)
 static const char *sect_keep[3];
 static u8 sect_depth;
 static u8 go(u8 n) { bb_off(); if (!sect_depth++) memcpy(sect_keep, sect_t, 6); sect_set(0, 0, 0); return load(n); }
-static void back(u8 o) { load(o); if (!--sect_depth) memcpy(sect_t, sect_keep, 6); }
+/* (the main menu is always there, so going back to it loads nothing) */
+static void back(u8 o) { if (sect_depth > 1) load(o); if (!--sect_depth) memcpy(sect_t, sect_keep, 6); }
 void config(void) { u8 o = cur_ov; if (go(1)) o_config(); back(o); }
 void longlist(void) { u8 o = cur_ov; if (go(2)) o_longlist(); back(o); }
 void bbslist(void) { u8 o = cur_ov; if (go(2)) o_bbslist(); back(o); }
@@ -150,9 +150,18 @@ void o_nowplaying(void);
 void nowplaying(void) { u8 o = cur_ov; if (go(3)) o_nowplaying(); back(o); }
 /* part 6: 0 About, 1 Test Connection, 2 Default Keys */
 void o_extra(u8 n);
-void extra(u8 n) { u8 o = cur_ov; if (go(6)) o_extra(n); back(o); }
-void o_sysprops(void);
-void sysprops(void) { u8 o = cur_ov; if (go(3)) o_sysprops(); back(o); }
+u8 qr_up;
+void extra(u8 n)
+{
+    u8 o = cur_ov, r;
+    if (go(6)) o_extra(n);
+    back(o);
+    if (qr_up) {            /* About's page stays whole while the caller's part loads; then its QR code and the glyphs for it go */
+        for (r = 3; r < 18; ++r) memset(SCR + rowoff[r] + 1, 0x20, 15);
+        memcpy((u8 *)0xE800, ckfont, 2048);
+        qr_up = 0;
+    }
+}
 void crash(void) { u8 o = cur_ov; if (go(4)) o_crash(); back(o); }
 void missing(void) { u8 o = cur_ov; if (go(4)) o_missing(); back(o); }
 void messages(void) { u8 o = cur_ov; if (go(4)) o_messages(); back(o); }

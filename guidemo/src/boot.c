@@ -32,7 +32,7 @@ typedef unsigned int u16;
 #define LTGRAY 15
 
 u16 __fastcall__ mhz_count(void);
-u8 __fastcall__ sid_detect(void);
+u8 __fastcall__ sid_detect(u16 a);
 u8 fast_now(void);
 u8 kload(void);
 u8 kprobe(void);
@@ -56,7 +56,7 @@ void uci_pkt(void);
 u8 uci_ack(void);
 void uci_next(void);
 
-static u8 uci, reu, sid = 255, ntsc, device, dosload, mhz = 1, warned;
+static u8 uci, reu, ntsc, device, dosload, mhz = 1, warned;
 static u16 reu_kb;
 static u8 brow;
 static char bb[44];
@@ -159,12 +159,12 @@ static void logo(void)              /* a little dialog box drawn in PETSCII, the
 }
 
 /* ---- the checks ---- */
-static void reu_xfer(u16 c64, u8 bank, u16 len, u8 cmd)
+extern u8 rreg[7];
+u8 __fastcall__ reu_go(u8 cmd);         /* load.s: moves it, compares, and moves it again if it didn't arrive */
+static void reu_xfer(u16 c64, u8 bank, u8 page, u16 len, u8 cmd)
 {
-    POKE(0xDF02, c64 & 255); POKE(0xDF03, c64 >> 8);
-    POKE(0xDF04, 0); POKE(0xDF05, 0); POKE(0xDF06, bank);
-    POKE(0xDF07, len & 255); POKE(0xDF08, len >> 8); POKE(0xDF0A, 0);
-    POKE(0xDF01, cmd);
+    *(u16 *)rreg = c64; rreg[2] = 0; rreg[3] = page; rreg[4] = bank; *(u16 *)(rreg + 5) = len;
+    reu_go(cmd);
 }
 
 static u8 rb;
@@ -173,9 +173,9 @@ static u16 reu_size(void)
 {
     u8 i = 0;
     /* write each bank's number into it; small REUs wrap, so bank 0 ends up holding 256 - banks */
-    do { rb = i; reu_xfer((u16)&rb, i, 1, 0x90); ++i; } while (i);
+    do { rb = i; reu_xfer((u16)&rb, i, 0, 1, 0x90); ++i; } while (i);
     rb = 0xEE;
-    reu_xfer((u16)&rb, 0, 1, 0x91);
+    reu_xfer((u16)&rb, 0, 0, 1, 0x91);
     return rb ? (u16)(256 - rb) * 64 : 16384;
 }
 
@@ -183,15 +183,85 @@ static void check_reu(void)
 {
     u8 n = 4;
     u16 k;
-    /* its address registers hold what is written */
-    POKE(0xDF02, 0x55); POKE(0xDF03, 0xAA);
-    if (PEEK(0xDF02) != 0x55 || PEEK(0xDF03) != 0xAA) return;
-    POKE(0xDF02, 0xAA); POKE(0xDF03, 0x55);
-    if (PEEK(0xDF02) != 0xAA || PEEK(0xDF03) != 0x55) return;
+    /* its address registers hold what is written. WORKAROUND W1 (#1329), three looks: an Ultimate II+ turns its REU off for a tenth of a
+       millisecond, once, up to seconds after it starts a program. That's why reu_go checks every transfer too. */
+    for (;;) {
+        POKE(0xDF02, 0x55); POKE(0xDF03, 0xAA);
+        if (PEEK(0xDF02) == 0x55 && PEEK(0xDF03) == 0xAA) {
+            POKE(0xDF02, 0xAA); POKE(0xDF03, 0x55);
+            if (PEEK(0xDF02) == 0xAA && PEEK(0xDF03) == 0x55) break;
+        }
+        if (!--n) return;
+        frames(1);
+    }
+    n = 4;
     reu = 1;
-    frames(ntsc ? 30 : 25);      /* on an Ultimate II+ a byte written right after the start can be stored wrong: wait half a second */
     k = reu_size();
     do { reu_kb = k; k = reu_size(); } while (k != reu_kb && --n);      /* until two in a row agree */
+}
+
+/* ---- every SID, the way SIDAmp finds its second one ----
+   A SID's oscillator 3 reads 0 (WORKAROUND W9, an ARMSID: $FF) for as long as its test bit is on, and moves when it runs. An empty address
+   does neither. A copy of a SID found before moves that one too, so those are held still and watched. */
+static u16 sids[8];
+static u8 chip[8], nsid;
+static void addhex(u16 v)
+{
+    u8 i, d, n = strlen(bb);
+    bb[n++] = '$';
+    for (i = 0; i < 4; ++i) { d = v >> 12; v <<= 4; bb[n++] = d < 10 ? '0' + d : 'A' - 10 + d; }
+    bb[n] = 0;
+}
+static u8 quiet(u16 a) { u8 i, v; a += 27; v = PEEK(a); if (v && v != 0xFF) return 0; for (i = 0; i < 24; ++i) if (PEEK(a) != v) return 0; return 1; }
+/* its saw counts up from 0, one step every 256 cycles: never back, never a big jump (an ARMSID can skip a few). Noise can't do that */
+static u8 climbs(u16 a)
+{
+    u8 v, last = 0;
+    u16 i;
+    a += 27;
+    for (i = 0; i < 20000; ++i) {
+        v = PEEK(a);
+        if (v == 0xFF && !last) continue;       /* an ARMSID before its first step */
+        if (v < last || v > last + 11) return 0;
+        last = v;
+        if (v >= 64) return 1;
+    }
+    return 0;
+}
+static u8 is_sid(u16 b)
+{
+    u8 j, ok;
+    for (j = 0; j < nsid; ++j) POKE(sids[j] + 18, 0x28);
+    POKE(b + 24, 0x80); POKE(b + 4, 0); POKE(b + 11, 0);        /* silent */
+    POKE(b + 14, 0); POKE(b + 15, 1); POKE(b + 18, 0x28);
+    ok = quiet(b);
+    if (ok) {
+        POKE(b + 18, 0x20);
+        ok = climbs(b);
+        for (j = 0; j < nsid; ++j) if (!quiet(sids[j])) ok = 0;
+        POKE(b + 18, 0x28);
+        if (!quiet(b)) ok = 0;
+    }
+    POKE(b + 18, 0); POKE(b + 14, 0); POKE(b + 15, 0); POKE(b + 24, 0);
+    for (j = 0; j < nsid; ++j) POKE(sids[j] + 18, 0);
+    return ok;
+}
+static void find_sids(void)
+{
+    u16 a = 0xD420;
+    sids[0] = 0xD400; nsid = 1;
+    do {
+        if (is_sid(a)) { sids[nsid] = a; ++nsid; }
+        a += 32;
+        if (a == 0xD800) {
+#ifdef CART
+            break;                      /* the cartridge's own registers are at $DE00 */
+#else
+            a = 0xDE00;
+#endif
+        }
+        if (a == 0xDF00 && (reu || uci)) break;                 /* theirs are at $DF00 */
+    } while (a != 0xE000 && nsid < 8);
 }
 
 static const u8 speeds[] = { 1, 2, 3, 4, 6, 8, 10, 12, 14, 16, 20, 24, 32, 40, 48, 64 };
@@ -204,7 +274,7 @@ static void measure(void)
         if (m + 5 >= (u16)speeds[i] * 17 / 2) mhz = speeds[i];
 }
 
-/* Turbo on, and how fast that is. An Ultimate keeps the turbo off for the first 2.6 seconds of a program
+/* Turbo on, and how fast that is. WORKAROUND W8: an Ultimate keeps the turbo off for the first 2.6 seconds of a program
    it starts, whatever $D031 says: wait for it, 3.5 seconds from the start at most. */
 static void turbo_on(void)
 {
@@ -220,7 +290,7 @@ static void turbo_on(void)
 static void check(void)
 {
     u16 c;
-    u8 i;
+    u8 i, j, k;
     /* PAL or NTSC: does the raster reach line $137? */
     ntsc = 1;
     for (c = 0; c < 20000; ++c) if ((PEEK(0xD011) & 0x80) && PEEK(0xD012) >= 0x08) { ntsc = 0; break; }
@@ -241,11 +311,21 @@ static void check(void)
         bline(B_OK, bb);
     }
     /* 2 = 8580, 3 = 6581; the test counts cycles, so it needs 1 MHz */
-    i = fast_now() ? 0 : sid_detect();
-    if (i == 3) sid = 0; else if (i == 2) sid = 1;
-    strcpy(bb, "SID 1 AT $D400");
-    if (sid < 2) strcat(bb, sid ? ", 8580" : ", 6581");
-    bline(B_OK, bb);
+    find_sids();
+    k = fast_now();
+    for (i = 0; i < nsid; ++i) {
+        chip[i] = 255;
+        if (!k) { j = sid_detect(sids[i]); if (j == 3) chip[i] = 0; else if (j == 2) chip[i] = 1; }
+    }
+    for (i = 0; i < (nsid > 2 ? 1 : nsid); ++i) {
+        strcpy(bb, "SID "); addn(i + 1); strcat(bb, " AT "); addhex(sids[i]);
+        if (chip[i] < 2) strcat(bb, chip[i] ? ", 8580" : ", 6581");
+        bline(B_OK, bb);
+    }
+    if (nsid > 2) {                     /* System Properties lists them all */
+        strcpy(bb, "SID 2 TO "); addn(nsid); strcat(bb, ": "); addhex(sids[1]); strcat(bb, "-"); addhex(sids[nsid - 1]);
+        bline(B_OK, bb);
+    }
 }
 
 /* what the program needs against what's here. Must-haves before anything loads; the turbo comes on last,
@@ -286,6 +366,7 @@ static void compare(void)
     }
 }
 
+/* ---- WORKAROUND W3 (#1185) once $15 gives no answer ---- */
 /* ---- finding the files: the start drive, drives 8-15, then the folders through the Ultimate's DOS ---- */
 static const char *const fname[7] = { "GDMAIN.OBJ", "GDCFG.OBJ", "GDLIST.OBJ", "GDPICK.OBJ", "GDMISC.OBJ", "GDSAVE.OBJ", "GDABOUT.OBJ" };
 static const char *const flabel[7] = { " (MAIN PROGRAM)", " (SETTINGS)", " (LISTS)", " (FOLDERS)", " (DIALOGS)", " (SAVING)", " (ABOUT)" };
@@ -319,11 +400,21 @@ static u8 dosopen(const char *s)
 }
 static void dosclose(void) { dos(0x03); uci_do(); }
 
+/* is the main program here, and from this build? It is MAINLEN bytes, and its last two are the version and
+   the build. Another build's folder is only remembered, in case there is nothing better. */
+static char oldpath[100];
 static u8 files_here(void)
 {
+    u8 ok;
     if (!dosopen(fname[0])) return 0;
+    dos(0x06); ucmd[2] = (MAINLEN - 2) & 255; ucmd[3] = (MAINLEN - 2) >> 8; ucmd[4] = ucmd[5] = 0; ulen = 6;    /* FILE_SEEK */
+    uptr = hdr; uci_do();
+    dos(0x04); ucmd[2] = 2; ucmd[3] = 0; ulen = 4;                /* READ_DATA */
+    hdr[0] = hdr[1] = 0; uptr = hdr; uci_do();
+    ok = ucount == 2 && hdr[0] == VERTAG && hdr[1] == BUILD;
     dosclose();
-    return 1;
+    if (!ok && !oldpath[0]) strcpy(oldpath, wpath);
+    return ok;
 }
 
 /* look in wpath, then up to 4 levels of folders under it (32 folders a level, 400 in all).
@@ -365,7 +456,7 @@ static u8 walk(u8 depth)
 }
 
 /* test folders on an FTP drive: a quick look before the long search */
-static const char *const hints[2] = { "/ftp/CBM Folder/guidemo/softiec/", "/ftp/CBM Folder/guidemo/iec/" };
+static const char *const hints[2] = { "guidemo/softiec/", "gd123-test/softiec/" };
 
 static void kset(const char *s, u8 dev) { strcpy((char *)kname, s); klen = strlen(s); kdev = dev; }
 
@@ -397,10 +488,15 @@ static u8 find(void)
         if (cdto(wpath) && files_here()) return 1;
     }
 #ifndef NOHINTS
-    for (d = 0; d < 2; ++d) if (cdto(hints[d]) && files_here()) { strcpy(wpath, hints[d]); return 1; }
+    for (d = 0; d < 2; ++d) { strcpy(wpath, "/ftp/CBM Folder/"); strcat(wpath, hints[d]); if (cdto(wpath) && files_here()) return 1; }
 #endif
-    strcpy(wpath, "/"); wvisits = 0;
-    return walk(0);
+    /* the drives 2 levels deep, the network the same (WORKAROUND W12: the list of drives leaves /ftp out), then the drives 4 deep */
+    for (d = 0; d < 3; ++d) {
+        strcpy(wpath, d == 1 ? "/ftp/" : "/"); wvisits = 0;
+        if (walk(d == 2 ? 0 : 2)) return 1;
+    }
+    strcpy(wpath, oldpath);             /* only another build's files: loading them says so */
+    return oldpath[0] && cdto(wpath);
 }
 
 static void locate(void)
@@ -470,7 +566,7 @@ static void part(u8 n, u16 to)
     u8 ok, b, v, t = 0;
     strcpy(bb, "LOADING "); strcat(bb, fname[n]); strcat(bb, flabel[n]);
     if (n) busy(bb); else { bb[7 + 11] = 0; busy(bb); }           /* (the long label only fits once it's done) */
-    do {                                /* the Ultimate's IEC drive, reading over FTP, now and then ends a file early and says all is well: again */
+    do {                                /* WORKAROUND W4: the Ultimate's IEC drive, reading over FTP, now and then ends a file early and says all is well: again */
         ok = getfile(n, to);
         b = PEEK(kend - 1); v = PEEK(kend - 2) == VERTAG;        /* build numbers start again with each version */
     } while (++t < 3 && (ok ? !v : (lerr != 4 && lerr != 5 && lerr != 30)));
@@ -481,7 +577,7 @@ static void part(u8 n, u16 to)
         while (--t) strcat(bb, "*");                             /* test builds: a star for each extra try */
 #endif
         bline(B_OK, bb);
-        if (n) reu_xfer(to, n, kend - 2 - to, 0x90);
+        if (n) reu_xfer(to, 1, (n - 1) << 5, kend - 2 - to, 0x90);      /* 8K each, so all six fit in a 128K REU */
         return;
     }
     strcpy(bb, "LOADING "); strcat(bb, fname[n]);
@@ -521,7 +617,7 @@ void preload(void)
     check();
     compare();
     locate();
-    if (reu_kb >= 512) for (i = 1; i < 7; ++i) part(i, PARTBUF);
+    if (reu_kb >= 128) for (i = 1; i < 7; ++i) part(i, PARTBUF);
     part(0, 0x0801);
     /* the turbo, last of all */
     turbo_on();
@@ -532,8 +628,8 @@ void preload(void)
     }
     bline(i < NNEEDS ? B_WARN : B_OK, bb);
     HAND.magic[0] = 'C'; HAND.magic[1] = 'K'; HAND.build = BUILD;
-    HAND.uci = uci; HAND.reu = reu; HAND.inreu = reu_kb >= 512; HAND.reu_kb = reu_kb;
-    HAND.sid = sid; HAND.ntsc = ntsc; HAND.device = device; HAND.dosload = dosload; HAND.mhz = mhz;
+    HAND.uci = uci; HAND.reu = reu; HAND.inreu = reu_kb >= 128; HAND.reu_kb = reu_kb;
+    HAND.nsid = nsid; memcpy(HAND.sidadr, sids, sizeof(sids)); memcpy(HAND.sidchip, chip, sizeof(chip)); HAND.ntsc = ntsc; HAND.device = device; HAND.dosload = dosload; HAND.mhz = mhz;
     frames(warned ? (ntsc ? 120 : 100) : (ntsc ? 60 : 50));       /* a WARN gets 2 seconds to be read */
     POKE(0xD011, 0x0B);                 /* blank: the main program sets up its own screen */
     go_main();

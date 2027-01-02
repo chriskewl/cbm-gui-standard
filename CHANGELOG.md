@@ -1,14 +1,42 @@
 # Changelog
 
-## After 1.22 (2027-01-01)
+## 1.23 (2027-01-02)
 
-Small additions. The version stays 1.22, and the v1.22 downloads are unchanged.
-
+- New section, Program requirements: every program says what each setup gets, from a stock 1982 C64 to an Ultimate 64. Each one decides for itself, and a stock C64 can get everything, a part or nothing.
+- Every setup in that table is tested on real hardware before a release. Until then it says "not tested yet".
+- Real REUs count: each program names the smallest one it needs, as low as 128K.
+- F6 is About on every main screen, and only there. On any other screen it's up to the program.
 - F4 on an item's own screen (Now Playing) is free for the program's own job. It never changes favorites: `*` does that.
 - The main job is never interrupted to load a screen. A key whose screen would have to load from a drive right then is gray until the job is done. With an REU it's never gray for this reason.
-- What a stock C64 gets: the one thing the program is for has to work there, even if it's slower. Everything else can need an REU, unless it costs almost nothing.
-- Give the REU a moment: on an Ultimate II+, a byte written right after a program starts can be stored wrong. Wait half a second, and measure the size twice. GUI Demo's pre-loader does this in the source here.
-- GUI Demo has its own crash link, `s.chriskewl.com/8a6d`. It's in the source here. The v1.22 downloads are from before this, so they still use SIDAmp's.
+- New look: the title bar and the status bar end in square corners, always dark gray, so together they box the screen in. A program may add the sides too, but doesn't have to.
+- With sides, a scroll bar stays in column 39 and is part of the right side.
+- Lists are always in ABC order, folders first. A list people put in order themselves, like a playlist, keeps its own order.
+- In a program with sides, long lists have the letters # to Z as their left side. White means this page has a name with that letter.
+- GUI Demo has the sides and the letters. List Edge: Letters+Bar (the default), Scroll Bar, None or In Border.
+- GUI Demo waits a whole frame after it turns its sprites off, before it uses a drive.
+- Test builds have names like `STU-v0.45-b143.d81`: the version the screen shows, then b and the build number.
+- New key: the up arrow key starts the screensaver right away, on any screen. Only in a text box does it type its own character. GUI Demo has it too.
+- The screensaver doesn't start by itself on a screen people read or watch, like lyrics. Each program decides which screens those are.
+- New section, Workarounds: every step around a fault in firmware, a drive or a chip, each with a number, its report and its status, until it's no longer needed. It also lists everything we've reported to other projects.
+- Check every REU transfer, and repeat it if it didn't arrive. Right after an Ultimate starts a program, its REU can drop out for a moment.
+- Stay at 1 MHz from OPEN to CLOSE, for reading and saving.
+- After turning sprites off, wait a full frame before using a drive. Thanks to the JiffyDOS project for finding that.
+- The loading screen keeps the C64's own font until it's gone.
+- No dialog box opens over the loading screen. A problem gets its own line there.
+- A new screen is drawn first, then its contents load. Never a blank screen while something loads.
+- A program's logo can be made of PETSCII, its own characters or sprites.
+- A `.cfg` file beside a program turns on what it needs on an Ultimate: the REU, the command interface and the turbo. It works on the Ultimate II+ too, except for the turbo.
+- The pre-loader finds every SID, up to 8, and System Properties lists them all.
+- GUI Demo never hangs when an Ultimate stops answering: it gives up after 20 seconds.
+- GUI Demo checks every REU transfer, and repeats one that didn't arrive.
+- The SID search finds ARMSIDs too. Thanks to C64U 2600 for finding that.
+- GUI Demo needs only 128K of REU to keep all its parts there. It was 512K.
+- GUI Demo's halt screen really resets the C64 when you press a key. Before, it dropped to READY.
+- GUI Demo has its own crash link, `s.chriskewl.com/8a6d`. Before, it used SIDAmp's.
+- GUI Demo finds its files in a network folder too, and much faster: seconds instead of minutes.
+- On an Ultimate, GUI Demo's search for its own files skips copies from another version. Before, an old copy in another folder could stop a new one from starting.
+- System Properties opens at once, even without an REU.
+- GUI Demo is v1.23 (build 178).
 
 ## 1.22 (2027-01-01)
 

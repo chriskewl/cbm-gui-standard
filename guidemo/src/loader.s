@@ -79,20 +79,41 @@ _mhz_count:
 ; 0 = 6581, 1 = 8580, else unknown
 ; SounDemoN's test: voice 3's saw, freshly restarted, reads 3 on a 6581 and 2 on an 8580.
 ; It counts single cycles, so it waits for line 255: a badline would make the answer random.
+; The SID's address comes in A (low) and X (high); it is a multiple of 32.
 _sid_detect:
+        stx @a1+2
+        stx @a2+2
+        stx @a3+2
+        stx @a4+2
+        stx @a5+2
+        stx @a6+2
+        tay
+        ora #$12
+        sta @a1+1
+        sta @a4+1
+        sta @a6+1
+        tya
+        ora #$0E
+        sta @a2+1
+        tya
+        ora #$0F
+        sta @a3+1
+        tya
+        ora #$1B
+        sta @a5+1
         sei
         lda #$FF
 @w:     cmp $D012
         bne @w
-        sta $D412               ; test bit: the oscillator stops
-        sta $D40E
-        sta $D40F
+@a1:    sta $D412               ; test bit: the oscillator stops
+@a2:    sta $D40E
+@a3:    sta $D40F
         lda #$20
-        sta $D412               ; saw, and it runs
-        lda $D41B
+@a4:    sta $D412               ; saw, and it runs
+@a5:    lda $D41B
         tax
         lda #0
-        sta $D412
+@a6:    sta $D412
         cli
         txa
         ldx #0
@@ -202,13 +223,20 @@ nmirti: rti
 _go_main:
         jmp $080D
 
-_reset_c64:
+_reset_c64:                         ; from RAM at $0340: $37 in $01 puts the BASIC ROM over this code
         sei
-        lda #0
+        ldx #rend-rst-1
+:       lda rst,x
+        sta $0340,x
+        dex
+        bpl :-
+        jmp $0340
+rst:    lda #0
         sta $d031
         lda #$37
         sta $01
         jmp ($fffc)
+rend:
 
 ; ------------------------------------------------------------------ the spinner in the boot line's [ ] box
         .export _spin_on, _spin_off, _spin_at

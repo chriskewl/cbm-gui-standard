@@ -21,7 +21,7 @@ python3 check.py
 BN=$(($(cut -d" " -f2 build.txt) & 255)); VT=$(($(cut -d" " -f1 build.txt | tr -cd 0-9) & 255)); BD=$(sed -n 's/.*builddate = "\(.*\)";/\1/p' src/data.c); BT=$(sed -n 's/.*buildtime = "\(.*\)";/\1/p' src/data.c)
 ca65 -t c64 -o obj/loader.obj src/loader.s
 ldr() {   # name, TESTHALT: $2
-  cc65 -t c64 -Or -Cl $XCF -DBUILD=$BN -DVERTAG=$VT -DBUILDDATE="\"$BD $BT\"" -DTESTHALT=$2 -I src -o obj/boot$2.s src/boot.c
+  cc65 -t c64 -Or -Cl $XCF -DMAINLEN=$(($(stat -c %s out/gdmain.obj) + 2)) -DBUILD=$BN -DVERTAG=$VT -DBUILDDATE="\"$BD $BT\"" -DTESTHALT=$2 -I src -o obj/boot$2.s src/boot.c
   ca65 -t c64 -o obj/boot$2.obj obj/boot$2.s
   ld65 -C loader.cfg -Ln obj/loader$2.lbl -m obj/loader$2.map -o out/$1 obj/loader.obj obj/boot$2.obj obj/load.o c64.lib
 }

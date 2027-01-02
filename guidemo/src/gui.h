@@ -75,6 +75,7 @@ extern u8 workmem[WORK_SIZE];
 #define K_RET 0x0D
 #define K_BACK 0x5F
 #define K_STOP 0x03
+#define K_SAVER 0x5E      /* the up arrow key: starts the screensaver */
 #define K_F1 0x85
 #define K_F3 0x86
 #define K_F5 0x87
@@ -117,7 +118,7 @@ u8 putn(u8 r, u8 c, const char *s, u8 col, u8 n);   /* pads to n, cuts with elli
 void putcut(u8 r, u8 c, const char *s, u8 col, u8 n); /* pads to n, cut silently */
 void putch(u8 r, u8 c, u8 code, u8 col);
 void fill(u8 r, u8 c, u8 n, u8 code, u8 col);
-void clrrows(u8 r0, u8 r1);
+void clrrows(u8 r0, u8 r1); void clrin(u8 r0, u8 r1);
 void putnum(u8 r, u8 c, u16 v, u8 col);
 char *utoa_(u16 v);
 void status_line(void);
@@ -129,7 +130,7 @@ void msg(u8 role, const char *t);
 void msg_clear(void);
 void msg_silent(u8 role, const char *t);
 void keybar(const char **labels, u8 graymask);   /* labels[8]: F1 F3 F5 F7 F2 F4 F6 F8 */
-extern u8 in_saver;
+extern u8 in_saver, key_wait;
 void pagekeys(u8 p, u8 last);   /* - Prev and + Next on row 23, gray when there's nowhere to go */
 void keyflow(const char **row23, const char **row24, u8 capcol); /* cap,label pairs, NULL ends */
 void dim(void);
@@ -266,8 +267,8 @@ void missing(void);
 void messages(void);
 
 /* ---- hw.c ---- */
-extern u8 mhz, has_reu, has_uci, sidchip, ntsc, device;
-extern u16 reu_kb;
+extern u8 mhz, has_reu, has_uci, nsid, sidchip[8], ntsc, device;
+extern u16 reu_kb, sidadr[8];
 void take_handoff(void);
 void reset_c64(void);
 void copy_rom_font(void);

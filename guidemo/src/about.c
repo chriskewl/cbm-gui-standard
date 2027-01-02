@@ -1,4 +1,4 @@
-/* part 6: About, and two of Config's buttons. System Properties, behind its button, is in pick.c */
+/* part 6: About, and two of Config's buttons. System Properties, behind its button, is here too */
 #include "version.h"
 #include "gui.h"
 #include "set.h"
@@ -7,7 +7,6 @@
 #pragma bss-name ("OVBS6")
 #pragma data-name ("OVBS6")
 extern const u8 aqr[], aq_slot[], aq_quad[], aq_ck[];
-extern u8 cached[];
 
 static void arow(u8 r, const char *l, const char *v)
 {
@@ -21,8 +20,68 @@ static void glyphs(const u8 *from)              /* ten of the font's glyphs: qua
     for (i = 0; i < 10; ++i) memcpy((u8 *)0xE800 + (u16)aq_slot[i] * 8, from + i * 8, 8);
 }
 
-void sysprops(void);                            /* System Properties: in part 3, pick.c */
+/* ---------------- System Properties, behind the button in About ---------------- */
+extern u8 sv_mode;
+/* the technical side, for bug reports */
+static char *hex4(char *p, u16 v)
+{
+    u8 i, d;
+    *p++ = '$';
+    for (i = 0; i < 4; ++i) { d = v >> 12; v <<= 4; *p++ = d < 10 ? '0' + d : 'A' - 10 + d; }
+    *p = 0;
+    return p;
+}
+static void sysprops(void)
+{
+    char b[30], l[12], *p;
+    u8 k, i, r = 16;
+    msg_clear();
+    newscreen("System Properties");
+    one_row = 1; clrrows(22, 24); putch(24, 33, 0x1F | 0x80, CYAN); put(24, 35, "Back", WHITE);
+    put(3, 1, "This Program", WHITE);
+    arow(5, "Program", "GUI Demo");
+    arow(6, "Version", VERSION);
+    strcpy(b, utoa_(buildnum)); arow(7, "Build Number", b);
+    strcpy(b, builddate); strcat(b, " "); strcat(b, buildtime);
+    arow(8, "Build Date", b);
+#ifdef CART
+    arow(9, "Settings", sv_mode ? "/Flash/saves" : "This Cartridge");
+#else
+    arow(9, "Settings", sv_mode ? "/Flash/saves" : "This Disk");
+#endif
+    put(11, 1, "This Computer", WHITE);
+    arow(13, "Computer", has_uci ? "Ultimate (UCI On)" : "C64");
+    strcpy(b, utoa_(mhz)); strcat(b, mhz > 1 ? " MHz Turbo" : " MHz");
+    arow(14, "CPU", b);
+    if (has_reu) {
+        if (reu_kb >= 1024) { strcpy(b, utoa_(reu_kb >> 10)); strcat(b, " MB"); }
+        else { strcpy(b, utoa_(reu_kb)); strcat(b, " KB"); }
+    } else strcpy(b, "None");
+    arow(15, "REU", b);
+    for (i = 0; i < nsid; ++r) {        /* up to 4 get a row each, more go two to a row */
+        p = hex4(b, sidadr[i]); k = sidchip[i];
+        strcpy(l, "SID "); strcat(l, utoa_(++i));
+        if (nsid > 4 && i < nsid) {
+            *p++ = ' '; hex4(p, sidadr[i]);
+            if (sidchip[i] != k) k = 2;
+            strcat(l, ", "); strcat(l, utoa_(++i));
+        }
+        strcat(b, k == 0 ? "  6581" : k == 1 ? "  8580" : k == 2 ? "  Mixed" : "  Unknown");
+        arow(r, l, b);
+    }
+#ifdef CART
+    arow(r, "Program Drive", "Cartridge");
+#else
+    strcpy(b, "Drive "); strcat(b, utoa_(device));
+    arow(r, "Program Drive", b);
+#endif
+    arow(r + 1, "Video", ntsc ? "NTSC" : "PAL");
+    sect_set(0, "System", 0); section();
+    do k = getkey(); while (k != K_F6 && k != K_BACK && k != K_STOP);
+    sound(S_BACK);
+}
 
+extern u8 qr_up;
 static void o_about(void)
 {
     static const char *const ak[8] = { 0, 0, 0, 0, 0, 0, "Back", 0 };
@@ -30,7 +89,7 @@ static void o_about(void)
     for (;;) {
         newscreen("About");
         keybar((const char **)ak, 0);
-        one_row = 1; clrrows(23, 24); put(24, 31, "F6", CYAN | REV); put(24, 34, "Back", WHITE);   /* Back goes at the right end */
+        one_row = 1; clrrows(22, 24); put(24, 31, "F6", CYAN | REV); put(24, 34, "Back", WHITE);   /* Back goes at the right end */
         pagekeys(p, 1);
         if (p == 0) {
             glyphs(aq_quad);
@@ -58,22 +117,18 @@ static void o_about(void)
             put(7, 3, "live on a real C64.", LTGRAY);
             put(9, 1, "Credits", WHITE);
             arow(11, "Font", "ck.fnt, Chris Kewl");
-            arow(12, "Built With", "cc66");
+            arow(12, "Built With", "cc65");
             arow(13, "Model", "SIDAmp");
         }
         sect_set(0, p ? "Page 2/2" : "Page 1/2", 0); section();
         do k = getkey();
         while (k != K_F6 && k != K_BACK && k != K_STOP && !(k == K_RET && !p)
             && !((k == '+' || k == K_RIGHT) && !p) && !((k == '-' || k == K_LEFT) && p));
+        if (k == K_F6 || k == K_BACK || k == K_STOP) { sound(S_BACK); qr_up = !p; return; }     /* extra() takes the QR code off */
         if (!p) { for (r = 3; r < 18; ++r) memset(SCR + rowoff[r] + 1, 0x20, 15); glyphs(aq_ck); }      /* the font must be whole again before anything else is drawn */
-        if (k == K_F6 || k == K_BACK || k == K_STOP) { sound(S_BACK); return; }
         if (k == K_RET) {
             sound(S_PRESS);
-#ifndef CART
-            if (!cached[3]) msg(R_ALERT, "Loading: System");      /* no REU: from the disk */
-#endif
             sysprops();
-            if (!msg_timer) msg_clear();        /* "Loading" goes; "Can't Load" stays its 3 seconds */
         }
         else { p ^= 1; sound(S_MOVE); }
     }

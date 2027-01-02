@@ -132,7 +132,7 @@ static void say(u8 cmd, u8 d, const char *f)    /* a command and a path: place d
     dos(cmd);
     if (cmd == 0x02) ucmd[ulen++] = omode;       /* OPEN_FILE: the mode */
     for (i = 0; (c = p[i]); ++i) ucmd[ulen++] = (c >= 'A' && c <= 'Z') ? c + 32 : c;
-    if (cmd == 0x08) ucmd[ulen++] = 0;          /* FILE_STAT wants the end marked */
+    if (cmd == 0x08) ucmd[ulen++] = 0;          /* WORKAROUND W6 (#1321): FILE_STAT wants the end marked */
     uptr = buf; uci_do();
 }
 
@@ -159,7 +159,11 @@ static u8 kstat(void)                           /* the drive's answer: its text 
     k_clr();
     return i > 2 ? (buf[0] - '0') * 10 + buf[1] - '0' : 74;
 }
-static void slow(void) { tur = PEEK(0xD031); POKE(0xD031, 0); }     /* a real drive needs exact timing */
+static u8 bbm;
+/* from OPEN to CLOSE. WORKAROUND W2 (#1204): 1 MHz. WORKAROUND W13: no sprites, so the border bars hide,
+   and a whole frame, so one that was being drawn is done before the first byte */
+static void slow(void) { tur = PEEK(0xD031); POKE(0xD031, 0); bbm = bb_mode; if (bbm) bb_mode = 2; POKE(0xD015, 0); waitframe(); waitframe(); }
+static void quick(void) { POKE(0xD031, tur); bb_mode = bbm; }
 
 static u8 fopen_(u8 d, u8 mode)                 /* mode: 1 read, 10 write a new one */
 {
@@ -173,14 +177,14 @@ static u8 fopen_(u8 d, u8 mode)                 /* mode: 1 read, 10 write a new 
         if (!dskerr) return 1;
         k_close(2);
     }
-    k_close(15); POKE(0xD031, tur);
+    k_close(15); quick();
     return 0;
 }
 static u8 fclose_(void)
 {
     if (!dsk) { dos(0x03); uptr = buf; uci_do(); return ok00(); }
     k_clr(); k_close(2); dskerr = kstat(); k_close(15);
-    POKE(0xD031, tur);
+    quick();
     return !dskerr;
 }
 #endif
@@ -348,7 +352,7 @@ static void forget(void)
 {
     u8 n, i, st, tries;
     char *e = (char *)workmem;                  /* (no dialog box is open) */
-    static const char dir[] = { 0x2F, 0x54, 0x65, 0x6D, 0x70, 0x2F, 0x63, 0x61, 0x63, 0x68, 0x65, 0x2F, 0x66, 0x74, 0x70, 0 };     /* /Temp/cache/ftp */
+    static const char dir[] = { 0x2F, 0x54, 0x65, 0x6D, 0x70, 0x2F, 0x63, 0x61, 0x63, 0x68, 0x65, 0x2F, 0x66, 0x74, 0x70, 0 };     /* /Temp/cache/ftp: WORKAROUND W5 (#1226) */
     for (tries = 9; tries; --tries) {           /* (there can be a few: ..._1) */
         dos2(0x11); for (i = 0; dir[i]; ++i) ucmd[ulen++] = dir[i];      /* CHANGE_DIR */
         uptr = buf; uci_do();
@@ -421,7 +425,7 @@ static void where(void)
         slow();
         if (!kop(15, "UI")) kstat();
         k_close(15);
-        POKE(0xD031, tur);
+        quick();
         sv_mode = 2;
         for (i = 0; i < 30; ++i) if (!memcmp(buf + i, "ULTIMATE", 8)) sv_mode = 1;
     }

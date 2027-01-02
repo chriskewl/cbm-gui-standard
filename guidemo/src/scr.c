@@ -25,6 +25,7 @@ u8 sc(u8 ch)
     if (ch == '[') return 0x1B;
     if (ch == ']') return 0x1D;
     if (ch == '_') return SC_UNDER;
+    if (ch == 0x5E) return SC_UP;       /* the up arrow key's own character (^ in ASCII) */
     return 0x20;
 }
 
@@ -71,10 +72,20 @@ u8 putn(u8 r, u8 c, const char *s, u8 col, u8 n)
     return 1;
 }
 
+/* the box's sides, from the title bar to the status bar. A scroll bar or a list's letters go over them */
+static void side(u8 r) { putch(r, 0, SC_VLINE, DKGRAY); putch(r, 39, SC_VLINE, DKGRAY); }
+
 void clrrows(u8 r0, u8 r1)
 {
     memset(SCR + rowoff[r0], 0x20, (r1 - r0 + 1) * 40);
     memset(COLR + rowoff[r0], LTGRAY, (r1 - r0 + 1) * 40);
+    for (; r0 <= r1; ++r0) if (r0 > 1 && r0 < R_STAT) side(r0);
+}
+
+/* the new rows' room, without the box's sides: wiping the scroll bar's column would make it blink at 1 MHz */
+void clrin(u8 r0, u8 r1)
+{
+    for (; r0 <= r1; ++r0) { memset(SCR + rowoff[r0] + 1, 0x20, 38); memset(COLR + rowoff[r0] + 1, LTGRAY, 38); }
 }
 
 static char nbuf[7];
@@ -134,7 +145,6 @@ void bar(u8 row, u8 n, const char **txt, const u8 *role)
         keep[k] = 0;
     }
     memset(glow, 0, 40);
-    putch(row, 0, 0x20, DKGRAY); putch(row, 39, 0x20, DKGRAY);
     /* items */
     m = 0;
     for (i = 0; i < n; ++i) if (keep[i]) pos[m++] = i;
@@ -146,16 +156,16 @@ void bar(u8 row, u8 n, const char **txt, const u8 *role)
         k = pos[i];
         for (d = 1; d <= 4; ++d) {
             j = (d <= 2) ? 2 : 1;
-            if (x >= d && x - d >= 1 && glow[x - d] < j) glow[x - d] = j;
-            if (x + w[i] - 1 + d <= 38 && glow[x + w[i] - 1 + d] < j) glow[x + w[i] - 1 + d] = j;
+            if (x > d && glow[x - d] < j) glow[x - d] = j;
+            if (x + w[i] - 1 + d < 39 && glow[x + w[i] - 1 + d] < j) glow[x + w[i] - 1 + d] = j;
         }
         for (j = 0; j < w[i]; ++j) glow[x + j] = 9;
         putch(row, x, 0x20, rolecol[role[k]] | REV);
         putn(row, x + 1, txt[k], rolecol[role[k]] | REV, w[i] - 2);
         putch(row, x + w[i] - 1, 0x20, rolecol[role[k]] | REV);
     }
-    for (x = 1; x < 39; ++x)
-        if (glow[x] != 9) putch(row, x, SC_LINE, glow[x] == 2 ? LTGRAY : (glow[x] == 1 ? MDGRAY : DKGRAY));
+    for (x = 0; x < 40; ++x)           /* the line, with corners at the screen's edges, always dark gray: the two bars box the screen in */
+        if (glow[x] != 9) putch(row, x, x == 0 ? 0x6D + (row == 1) * 3 : x == 39 ? 0x7D - (row == 1) * 15 : SC_LINE, glow[x] == 2 ? LTGRAY : (glow[x] == 1 ? MDGRAY : DKGRAY));
 }
 
 void title(const char *t)
@@ -183,8 +193,7 @@ void section(void)
     if (msg_t) { t[0] = msg_t; ro[0] = msg_role; n = 1; }
     else if (sect_t[0]) { t[0] = sect_t[0]; ro[0] = R_INFO; n = 1; }
     for (i = 1; i < 3; ++i) if (sect_t[i]) { t[n] = sect_t[i]; ro[n] = R_INFO; ++n; }
-    if (n == 0) fill(R_STAT, 0, 40, SC_LINE, DKGRAY), putch(R_STAT, 0, 0x20, 0), putch(R_STAT, 39, 0x20, 0);
-    else bar(R_STAT, n, t, ro);
+    bar(R_STAT, n, t, ro);
     graymode = 0;
 }
 
@@ -246,6 +255,7 @@ void keybar(const char **labels, u8 graymask)
     cur_keys = labels;
     one_row = !(labels[4] || labels[5] || labels[6] || labels[7]);
     clrrows(R_KEYS, 24);
+    if (one_row) side(22);              /* the box is a row taller */
     for (i = 0; i < 8; ++i) {
         if (!labels[i]) continue;
         r = i < 4 ? R_KEYS : 24;
@@ -366,7 +376,7 @@ void hint(const char *t) { hint_at(R_HINT, t); }
 void scrollbar(u8 col, u8 r0, u8 h, u16 total, u16 shown, u16 top)
 {
     u8 th, tp, y;
-    if (total <= shown) { for (y = 0; y < h; ++y) putch(r0 + y, col, 0x20, BLACK); return; }
+    if (total <= shown) return;          /* (its column was cleared, and has its side line again) */
     th = (u8)(((unsigned long)h * shown + total / 2) / total);
     if (th < 1) th = 1;
     if (top + shown >= total) tp = h - th;

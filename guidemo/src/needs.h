@@ -19,9 +19,9 @@ static const need needs[] = {
 #if TESTHALT == 2           /* tests/gdhalt2: can't run without turbo */
     { N_MHZ, 1, 40, "", FIX_MHZ },
 #elif TESTHALT              /* gdhalt: acts as if there is no REU, and can't run without it */
-    { N_REU, 1, 512, "", FIX_REU },
+    { N_REU, 1, 128, "", FIX_REU },
 #else
-    { N_REU, 0, 512, "NO REU: PARTS LOAD WHEN NEEDED", FIX_REU },
+    { N_REU, 0, 128, "NO REU: PARTS LOAD WHEN NEEDED", FIX_REU },
     { N_ULT, 0, 0, "NO ULTIMATE: NO FOLDER PICKER", FIX_ULT },
     { N_MHZ, 0, 40, "NO BORDER BARS", FIX_MHZ },
 #endif

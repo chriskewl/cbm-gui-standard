@@ -162,6 +162,7 @@ u8 pollkey(void)
 }
 
 u8 raw_joy_mode;    /* test box reads the stick itself */
+u8 key_wait;        /* Press a Key: every key goes to it */
 
 u8 getkey(void)
 {
@@ -173,6 +174,7 @@ u8 getkey(void)
             if (dimmed || !cur_keys) continue;
             k = key_menu();
         }
+        if (k == K_SAVER && !blink_draw && !key_wait) { screensaver(); idle = 0; continue; }   /* in a text box it types */
         if (k) {
             if (msg_timer && !dimmed) msg_clear();   /* Done and Warn go after 3 seconds or on the next key */
             return k;

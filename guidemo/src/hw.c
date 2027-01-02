@@ -2,8 +2,8 @@
 #include "handoff.h"
 
 /* what the pre-loader found */
-u8 mhz, has_reu, has_uci, sidchip, ntsc, device;
-u16 reu_kb;
+u8 mhz, has_reu, has_uci, nsid, sidchip[8], ntsc, device;
+u16 reu_kb, sidadr[8];
 u8 workmem[WORK_SIZE];
 extern u8 cached[7], load_mode;
 
@@ -13,7 +13,7 @@ void take_handoff(void)
     if (HAND.magic[0] != 'C' || HAND.magic[1] != 'K' || HAND.build != buildnum) reset_c64();   /* not started by it */
     HAND.magic[0] = 0;
     has_uci = HAND.uci; has_reu = HAND.reu; reu_kb = HAND.reu_kb;
-    sidchip = HAND.sid; ntsc = HAND.ntsc; pal = !ntsc;
+    nsid = HAND.nsid; memcpy(sidadr, HAND.sidadr, 16); memcpy(sidchip, HAND.sidchip, 8); ntsc = HAND.ntsc; pal = !ntsc;
     device = HAND.device; load_mode = HAND.dosload; mhz = HAND.mhz;
     for (i = 1; i < 7; ++i) cached[i] = HAND.inreu;
 }

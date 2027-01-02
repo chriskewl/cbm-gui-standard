@@ -68,7 +68,7 @@ static void fp_page(u8 sel, u8 ondrive)
     putn(4, 1, fp_path, LTGRAY, 38);
     e = fp_top + 26; if (e > fp_n) e = fp_n;
     for (i = fp_top; i < e; ++i) fp_item(i, !ondrive && i == sel);
-    scrollbar(38, 6, 13, (fp_n + 1) / 2, 13, fp_top / 2);
+    scrollbar(39, 6, 13, (fp_n + 1) / 2, 13, fp_top / 2);
     hint(ondrive ? "RETURN or fire opens the list." : "RETURN opens. UP goes back a folder.");
     strcpy(fpb1, utoa_(fp_n)); strcat(fpb1, " Items");
     strcpy(fpb2, "Page "); strcat(fpb2, utoa_(fp_top / 26 + 1)); strcat(fpb2, "/"); strcat(fpb2, utoa_((fp_n + 25) / 26));
@@ -186,59 +186,5 @@ fav:
         if (k == K_F7) { help(); goto redraw; }
         if (k == '*' && togfav(np_i)) { msg(R_DONE, favmsg); goto fav; }
     }
-}
-
-/* ---------------- System Properties, behind the button in About ---------------- */
-extern u8 sv_mode;
-static void arow(u8 r, const char *l, const char *v)
-{
-    put(r, 3, l, LTGRAY);
-    put(r, 20, v, WHITE);
-}
-
-/* the technical side, for bug reports */
-extern u8 cached[];
-void o_sysprops(void)
-{
-    char b[30];
-    u8 k;
-    msg_clear();
-    newscreen("System Properties");
-    one_row = 1; clrrows(23, 24); putch(24, 33, 0x1F | 0x80, CYAN); put(24, 35, "Back", WHITE);
-    put(3, 1, "This Program", WHITE);
-    arow(5, "Program", "GUI Demo");
-    arow(6, "Version", VERSION);
-    strcpy(b, utoa_(buildnum)); arow(7, "Build Number", b);
-    strcpy(b, builddate); strcat(b, " "); strcat(b, buildtime);
-    arow(8, "Build Date", b);
-#ifdef CART
-    arow(9, "Settings", sv_mode ? "/Flash/saves" : "This Cartridge");
-#else
-    arow(9, "Settings", sv_mode ? "/Flash/saves" : "This Disk");
-#endif
-    put(11, 1, "This Computer", WHITE);
-    arow(13, "Computer", has_uci ? "Ultimate (UCI On)" : "C64");
-    strcpy(b, utoa_(mhz)); strcat(b, mhz > 1 ? " MHz Turbo" : " MHz");
-    arow(14, "CPU", b);
-    if (has_reu) {
-        if (reu_kb >= 1024) { strcpy(b, utoa_(reu_kb >> 10)); strcat(b, " MB"); }
-        else { strcpy(b, utoa_(reu_kb)); strcat(b, " KB"); }
-    } else strcpy(b, "None");
-    arow(15, "REU", b);
-    strcpy(b, "$D400  "); strcat(b, sidchip == 0 ? "6581" : (sidchip == 1 ? "8580" : "Unknown"));
-    arow(16, "SID 1", b);
-#ifdef CART
-    arow(17, "Program Drive", "Cartridge");
-#else
-    strcpy(b, "Drive "); strcat(b, utoa_(device));
-    arow(17, "Program Drive", b);
-#endif
-    arow(18, "Video", ntsc ? "NTSC" : "PAL");
-    sect_set(0, "System", 0); section();
-    do k = getkey(); while (k != K_F6 && k != K_BACK && k != K_STOP);
-    sound(S_BACK);
-#ifndef CART
-    if (!cached[6]) msg(R_ALERT, "Loading: About");
-#endif
 }
 

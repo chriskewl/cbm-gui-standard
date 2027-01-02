@@ -56,7 +56,8 @@ static const char *const help1[] = {
     "F8", "Quit",
     "Letters", "Jump by Name",
     "", "",
-    "Every Other Screen", 0,
+    "Every Screen", 0,
+    G_UP, "Screensaver",
     "\x06 or RUN/STOP", "Back",
     0 };
 static const char *const help2[] = {
@@ -214,6 +215,7 @@ void screensaver(void)
         rx = rand() % (41 - RB_W); ry = rand() % 21; rdx = rdy = 1;
     }
     if (saver_kind == 0) ss_logo();
+    while (PEEK(0xCB) != 64) waitframe();       /* the key that started it is let go first */
     while (cbm_k_getin()) ;
     for (;;) {
         waitframe(); tick();

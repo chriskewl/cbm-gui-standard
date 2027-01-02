@@ -14,5 +14,5 @@ if bad: sys.exit('part(s) %s reach Config work bytes at $%04X' % (bad, b1[0]))
 for n in ('OVBS3', 'OVBS4', 'OVBS5', 'OVBS6'):
     b = seg(n)
     if b and b[1] >= b1[0]: sys.exit('%s reaches Config work bytes: $%04X' % (n, b[1]))
-if seg('BSS')[1] >= 0xAE40: sys.exit('main memory is full')
+if seg('BSS')[1] >= 0xAE80: sys.exit('main memory is full')
 print('parts end:', ' '.join('%d:$%04X' % (i, ends[i]) for i in ends), ' Config bytes at $%04X' % b1[0])
